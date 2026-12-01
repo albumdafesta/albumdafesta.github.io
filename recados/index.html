@@ -332,8 +332,8 @@ const rotuloEnviar = () => { const n = fotos.filter(x => !x.enviada).length || f
 function criarElFoto(x, i) {
   const el = document.createElement('div'); el.className = 'fi' + (x.enviada ? ' feita' : ''); el.dataset.idx = i;
   el.innerHTML = `<img alt=”Foto ${i + 1}” src=”${x.url}”><input type=”text” class=”leg” maxlength=”80” placeholder=”Legenda (opcional)” aria-label=”Legenda da foto ${i + 1}” value=”${esc(x.legenda || '')}” ${x.enviada ? 'disabled' : ''}><button type=”button” class=”rem” aria-label=”Remover foto ${i + 1}”>${ICO_X}</button>`;
-  el.querySelector('.leg').oninput = e => { x.legenda = e.target.value; };
-  el.querySelector('.rem').onclick = () => { if (x.enviada) return; URL.revokeObjectURL(x.url); fotos.splice(fotos.indexOf(x), 1); pintarFotos(); Som.tocar('tick'); erro(''); };
+  const leg = el.querySelector('.leg'); if (leg) leg.oninput = e => { x.legenda = e.target.value; };
+  const rem = el.querySelector('.rem'); if (rem) rem.onclick = () => { if (x.enviada) return; URL.revokeObjectURL(x.url); fotos.splice(fotos.indexOf(x), 1); pintarFotos(); Som.tocar('tick'); erro(''); };
   return el;
 }
 function appendFoto(x) {
@@ -415,7 +415,7 @@ function telaConvidado(usarSobras) {
   });
   const atualizaResp = () => $('#blocoResp').classList.toggle('oculto', !(document.querySelector('input[name=idade]:checked') || {}).value || document.querySelector('input[name=idade]:checked').value !== 'menor');
   document.querySelectorAll('input[name=idade]').forEach(r => r.onchange = atualizaResp); atualizaResp();
-  $('#recado').oninput = e => $('#cont').textContent = e.target.value.length;
+  const recado = $('#recado'); if (recado) recado.oninput = e => $('#cont').textContent = e.target.value.length;
   $('#verTermos').onclick = abrirTermos;
   $('#areaFoto').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#arq').click(); } };
   $('#arq').onchange = e => { const arr = [...e.target.files]; e.target.value = ''; adicionarArquivos(arr); };
@@ -463,7 +463,7 @@ async function enviar() {
   if (!$('#cTermos').checked) return erro('Para enviar, marque que leu e concorda com os termos.');
   if (!configurado()) return erro('O álbum ainda não está ligado ao servidor.');
   const btn = $('#enviar'); btn.disabled = true; btn.dataset.ocupado = '1'; erro(''); Som.tocar('envia');
-  document.querySelectorAll('[data-rem]').forEach(b => b.disabled = true);
+  document.querySelectorAll('.rem').forEach(b => b.disabled = true);
   window.onbeforeunload = e => { e.preventDefault(); e.returnValue = ''; };
   const total = fotos.length;
   let feitas = fotos.filter(x => x.enviada).length;
@@ -488,7 +488,7 @@ async function enviar() {
   } catch (err) {
     window.onbeforeunload = null; delete btn.dataset.ocupado;
     btn.disabled = false; pintarFotos();
-    document.querySelectorAll('[data-rem]').forEach(b => b.disabled = false);
+    document.querySelectorAll('.rem').forEach(b => b.disabled = false);
     const msg = err.tentarDeNovo || err instanceof TypeError ? 'Sem conexão no momento. Confira a internet.' : err.message;
     erro(feitas ? `Enviamos ${feitas} de ${total} fotos. ${msg} Toque em Enviar para mandar as que faltam.` : (err.tentarDeNovo || err instanceof TypeError ? msg + ' Toque em Enviar de novo.' : msg));
   }
