@@ -49,8 +49,8 @@ input:focus,textarea:focus,button:focus-visible,label.foto:focus-within{outline:
 .lista-env{display:grid;gap:10px;margin-top:12px}
 .lista-env:empty{display:none}
 .fi{display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid #d9dfd3;border-radius:14px;padding:8px 4px 8px 8px;position:relative;animation:pula .35s ease-out}
-.fi img{width:64px;height:64px;object-fit:cover;border-radius:9px;flex:none;display:block;max-height:none}
-.fi .leg{flex:1;min-width:0}
+.fi img{width:64px;height:64px;min-width:64px;min-height:64px;object-fit:cover;border-radius:9px;flex:none;display:block;max-height:none}
+.fi .leg{flex:1;min-width:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:10px 12px;border:1.5px solid #c9cfc3;border-radius:10px;background:#fff;color:var(--preto);height:auto;-webkit-appearance:none;appearance:none}
 .fi .rem{flex:none;width:44px;height:44px;border:0;background:none;cursor:pointer;padding:0;position:relative;-webkit-tap-highlight-color:transparent}
 .fi .rem::before{content:"";position:absolute;top:9px;left:9px;width:26px;height:26px;border-radius:50%;background:rgba(10,10,10,.75)}
 .fi .rem svg{position:absolute;top:15px;left:15px;width:14px;height:14px;color:#fff}
