@@ -50,7 +50,7 @@ input:focus,textarea:focus,button:focus-visible,label.foto:focus-within{outline:
 .lista-env:empty{display:none}
 .fi{display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid #d9dfd3;border-radius:14px;padding:8px 4px 8px 8px;position:relative;animation:pula .35s ease-out}
 .fi img{width:64px;height:64px;min-width:64px;min-height:64px;object-fit:cover;border-radius:9px;flex:none;display:block;max-height:none}
-.fi .leg{flex:1;min-width:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:10px 12px;border:1.5px solid #c9cfc3;border-radius:10px;background:#fff;color:var(--preto);height:auto;-webkit-appearance:none;appearance:none}
+.fi .leg{flex:1;min-width:0}
 .fi .rem{flex:none;width:44px;height:44px;border:0;background:none;cursor:pointer;padding:0;position:relative;-webkit-tap-highlight-color:transparent}
 .fi .rem::before{content:"";position:absolute;top:9px;left:9px;width:26px;height:26px;border-radius:50%;background:rgba(10,10,10,.75)}
 .fi .rem svg{position:absolute;top:15px;left:15px;width:14px;height:14px;color:#fff}
@@ -284,7 +284,7 @@ function reduzir(img, lado, qual) {
   const w = Math.max(1, Math.round(img.naturalWidth * esc_)), h = Math.max(1, Math.round(img.naturalHeight * esc_));
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   c.getContext('2d').drawImage(img, 0, 0, w, h);
-  return new Promise(ok => c.toBlob(b => ok({ blob: b, w, h }), 'image/jpeg', qual));
+  return new Promise((ok, falha) => c.toBlob(b => { if (!b) return falha(new Error('Não consegui processar essa foto.')); ok({ blob: b, w, h }); }, 'image/jpeg', qual));
 }
 const base64 = blob => new Promise((ok, falha) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = falha; r.readAsDataURL(blob); });
 
@@ -331,9 +331,15 @@ const novaChave = () => Date.now().toString(36) + Math.random().toString(36).sli
 const rotuloEnviar = () => { const n = fotos.filter(x => !x.enviada).length || fotos.length; return n > 1 ? `Enviar ${n} fotos para o ${Album.homenageado}` : `Enviar para o ${Album.homenageado}`; };
 function criarElFoto(x, i) {
   const el = document.createElement('div'); el.className = 'fi' + (x.enviada ? ' feita' : ''); el.dataset.idx = i;
-  el.innerHTML = `<img alt=”Foto ${i + 1}” src=”${x.url}”><input type=”text” class=”leg” maxlength=”80” placeholder=”Legenda (opcional)” aria-label=”Legenda da foto ${i + 1}” value=”${esc(x.legenda || '')}” ${x.enviada ? 'disabled' : ''}><button type=”button” class=”rem” aria-label=”Remover foto ${i + 1}”>${ICO_X}</button>`;
-  const leg = el.querySelector('.leg'); if (leg) leg.oninput = e => { x.legenda = e.target.value; };
-  const rem = el.querySelector('.rem'); if (rem) rem.onclick = () => { if (x.enviada) return; URL.revokeObjectURL(x.url); fotos.splice(fotos.indexOf(x), 1); pintarFotos(); Som.tocar('tick'); erro(''); };
+  const img = new Image(); img.alt = 'Foto ' + (i + 1); img.src = x.url;
+  const leg = document.createElement('input'); leg.type = 'text'; leg.className = 'leg'; leg.maxLength = 80;
+  leg.placeholder = 'Legenda (opcional)'; leg.setAttribute('aria-label', 'Legenda da foto ' + (i + 1));
+  leg.value = x.legenda || ''; if (x.enviada) leg.disabled = true;
+  leg.oninput = e => { x.legenda = e.target.value; };
+  const rem = document.createElement('button'); rem.type = 'button'; rem.className = 'rem';
+  rem.setAttribute('aria-label', 'Remover foto ' + (i + 1)); rem.innerHTML = ICO_X;
+  rem.onclick = () => { if (x.enviada) return; URL.revokeObjectURL(x.url); fotos.splice(fotos.indexOf(x), 1); pintarFotos(); Som.tocar('tick'); erro(''); };
+  el.append(img, leg, rem);
   return el;
 }
 function appendFoto(x) {
