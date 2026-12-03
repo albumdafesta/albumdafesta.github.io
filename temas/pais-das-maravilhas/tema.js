@@ -27,13 +27,13 @@
   /* ---------- naipes (desenhados em um quadrado de -1 a 1) ---------- */
   const NAIPES = ['copas', 'ouros', 'espadas', 'paus'];
   const ITENS_FX = ['copas', 'ouros', 'espadas', 'paus', 'flor', 'flor'];   // nos efeitos, as flores aparecem junto com os naipes
-  const petalas = cor => [0, 72, 144, 216, 288].map(a => `<circle cx="${(Math.sin(a * Math.PI / 180) * .55).toFixed(2)}" cy="${(-Math.cos(a * Math.PI / 180) * .55).toFixed(2)}" r=".4" fill="${cor}"/>`).join('');
+  const petalas = cor => [0, 72, 144, 216, 288].map(a => `<ellipse cx="0" cy="-.5" rx=".3" ry=".5" transform="rotate(${a})" fill="${cor}" fill-opacity=".92"/>`).join('');
   function naipeInterno(tipo, cor) {
     switch (tipo) {
       case 'copas': return `<path d="M0 .85C-1.25 .05-1.05-.85-.5-.9C-.2-.93 0-.75 0-.5C0-.75 .2-.93 .5-.9C1.05-.85 1.25 .05 0 .85Z" fill="${cor}"/>`;
       case 'ouros': return `<path d="M0-1L.68 0L0 1L-.68 0Z" fill="${cor}"/>`;
       case 'espadas': return `<path d="M0-1C.5-.45 1.05-.1 1 .38C.95 .8 .35 .85 .12 .5C.12 .8 .2 .95 .38 1L-.38 1C-.2 .95-.12 .8-.12 .5C-.35 .85-.95 .8-1 .38C-1.05-.1-.5-.45 0-1Z" fill="${cor}"/>`;
-      case 'flor': return `${petalas(cor)}<circle r=".26" fill="#F2C14E"/>`;
+      case 'flor': return `${petalas(cor)}<circle r=".16" fill="#F2C14E"/>`;
       default: return `<g fill="${cor}"><circle cx="0" cy="-.5" r=".42"/><circle cx="-.5" cy=".18" r=".42"/><circle cx=".5" cy=".18" r=".42"/><path d="M-.12 .2L-.2 1L.2 1L.12 .2Z"/></g>`;
     }
   }
@@ -75,16 +75,27 @@
       <path d="M18-4c11-3 13 12-2 15" fill="none" stroke="${p.c[0]}" stroke-width="2.6" stroke-linecap="round"/>
       <path d="M-18-8H18C18 8 10 18 0 18C-10 18-18 8-18-8Z" fill="#fff" stroke="${p.c[0]}" stroke-width="2.6" stroke-linejoin="round"/>
       <path d="M-16.6 0H16.6" stroke="${OURO}" stroke-width="2.2"/><path d="M-12 7H12" stroke="${p.c[0]}" stroke-width="1.4" opacity=".6"/></g></g>`;
-  const VERDE = '#8FBF9F', VERDE2 = '#6FA987';
-  const folha = (x, y, rot, s, cor = VERDE) => `<ellipse cx="${x}" cy="${y}" rx="${7 * s}" ry="${3 * s}" fill="${cor}" transform="rotate(${rot} ${x} ${y})"/>`;
-  const rosa = (x, y, s, cor, escura) => `<g transform="translate(${x} ${y}) scale(${s})"><circle r="10" fill="${cor}"/>
-      <path d="M-6.5-1.5a6.5 6.5 0 0 1 13 0a4.6 4.6 0 0 1-8.4 2.8a2.8 2.8 0 0 1 3.8-3.6" fill="none" stroke="${escura}" stroke-width="1.5" stroke-linecap="round"/>
-      <path d="M-8.6 4.4Q0 11.4 8.6 4.4" fill="none" stroke="${escura}" stroke-width="1.3" stroke-linecap="round" opacity=".7"/></g>`;
-  // um cachinho de rosas e florzinhas com folhas; espelhado quando espelho = -1
-  const cacho = (x, y, espelho, p) => `<g transform="translate(${x} ${y}) scale(${espelho * 1.4} 1.4)">
-      ${folha(-22, -16, -120, 1.1)}${folha(14, -18, -60, 1.1, VERDE2)}${folha(-14, 12, 35, 1)}${folha(12, 12, -20, 1, VERDE2)}${folha(-30, 2, 170, .9)}
-      ${rosa(0, 0, 1.15, '#F4A9C0', '#D97B9C')}${rosa(-19, -10, .8, '#FAD3E0', '#E58FAE')}${rosa(15, -9, .7, '#F8C2D3', '#E58FAE')}
-      ${naipe('flor', '#FFFFFF', 5, -22, 6.5)}${naipe('flor', p.c[0], -9, 14, 5)}${naipe('flor', '#FAD3E0', 24, 4, 5)}</g>`;
+  /* flores delicadas: pétalas finas e translúcidas, ramos curvos, brotos e florzinhas */
+  const VERDE = '#9CC9AA', VERDE2 = '#7FB394';
+  const folhaF = (x, y, rot, s, cor = VERDE) => `<path d="M0 0C${3 * s} ${-2.6 * s} ${8 * s} ${-2.6 * s} ${10 * s} 0C${8 * s} ${2.6 * s} ${3 * s} ${2.6 * s} 0 0Z" fill="${cor}" transform="translate(${x} ${y}) rotate(${rot})"/>`;
+  const petalasF = (r, n, cor, borda, giro = 0) => Array.from({ length: n }, (_, i) => `<ellipse cx="0" cy="${(-r * .5).toFixed(2)}" rx="${(r * .36).toFixed(2)}" ry="${(r * .52).toFixed(2)}" transform="rotate(${(giro + i * 360 / n).toFixed(1)})" fill="${cor}" fill-opacity=".92" stroke="${borda}" stroke-width=".45"/>`).join('');
+  const florF = (x, y, r, cor, borda, centro = '#F2C14E', giro = 0) => `<g transform="translate(${x} ${y})">${petalasF(r, 5, cor, borda, giro)}<circle r="${(r * .2).toFixed(2)}" fill="${centro}"/></g>`;
+  const rosaF = (x, y, r, c1, c2) => `<g transform="translate(${x} ${y})">${petalasF(r, 6, c1, c2, 0)}${petalasF(r * .66, 5, c1, c2, 20)}
+      <path d="M${(-r * .13).toFixed(2)} 0a${(r * .13).toFixed(2)} ${(r * .13).toFixed(2)} 0 1 1 ${(r * .26).toFixed(2)} 0a${(r * .27).toFixed(2)} ${(r * .27).toFixed(2)} 0 1 1 ${(-r * .46).toFixed(2)} 0" fill="none" stroke="${c2}" stroke-width=".7" stroke-linecap="round"/></g>`;
+  const broto = (x, y, rot, cor = '#F4A9C0') => `<g transform="translate(${x} ${y}) rotate(${rot})"><path d="M0 0C-2.6-2 -2.6-6.5 0-9.5C2.6-6.5 2.6-2 0 0Z" fill="${cor}"/><path d="M-2.4-1.5Q0 1.5 2.4-1.5" fill="none" stroke="${VERDE2}" stroke-width=".8"/></g>`;
+  const ponto = (x, y) => `<circle cx="${x}" cy="${y}" r="1.2" fill="#fff" stroke="#F0C9D8" stroke-width=".4"/>`;
+  const caule = d => `<path d="${d}" fill="none" stroke="${VERDE2}" stroke-width="1.1" stroke-linecap="round"/>`;
+  const MIOSOTIS = ['#BCD6F0', '#7FA9D6'];
+  // um raminho em curva que acompanha o ombro da porta; espelhado quando esp = -1
+  const cacho = (x, y, esp) => `<g transform="translate(${x} ${y}) scale(${esp * 1.55} 1.55)">
+      ${caule('M0 0C-5 14-6 32-2 52')}${caule('M0 0C8-10 16-20 30-30')}${caule('M-1 20C-8 24-12 30-14 36')}
+      ${folhaF(-3, 18, 150, .85)}${folhaF(-4, 31, 35, .85, VERDE2)}${folhaF(-3, 43, 155, .75)}${folhaF(9, -9, -80, .85)}${folhaF(19, -18, -25, .85, VERDE2)}${folhaF(25, -24, -115, .75)}
+      ${ponto(-15, -14)}${ponto(-18, -5)}${ponto(5, -19)}${ponto(19, -8)}${ponto(-11, 27)}${ponto(3, 31)}${ponto(-18, 18)}
+      ${rosaF(0, 0, 8, '#F9D3E0', '#E58FAE')}${rosaF(-10, -9, 5.4, '#FCE6EE', '#EBA6BE')}${florF(13, -14, 5.6, '#FFFFFF', '#F0B9CB', '#F2C14E', 10)}
+      ${florF(25, -27, 3.8, MIOSOTIS[0], MIOSOTIS[1], '#fff')}${florF(-4, 47, 3.8, MIOSOTIS[0], MIOSOTIS[1], '#fff')}${broto(-14, 37, 20)}${broto(31, -31, 65)}</g>`;
+  // raminho curto para os cantos da base da porta
+  const ramo = (x, y, esp) => `<g transform="translate(${x} ${y}) scale(${esp * 1.45} 1.45)">${caule('M0 0C6-6 12-8 18-6')}${folhaF(5, -4, -60, .8)}${folhaF(12, -7, 20, .75, VERDE2)}
+      ${rosaF(0, 0, 5.6, '#F9D3E0', '#E58FAE')}${florF(16, -6, 3.4, MIOSOTIS[0], MIOSOTIS[1], '#fff')}${broto(-6, -3, -30)}${ponto(8, -12)}</g>`;
   const cogumelo = (x, y, s, p, cor) => `<g transform="translate(${x} ${y}) scale(${s})">
       <rect x="-5" y="-16" width="10" height="16" rx="4" fill="${PAPEL}" stroke="${p.borda}" stroke-width="1.5"/>
       <path d="M-18-13a18 14 0 0 1 36 0z" fill="${cor}"/>
@@ -113,8 +124,8 @@
     ${naipe('espadas', p.marinho, 28, 214, 9, -14)}${naipe('ouros', p.c[2], 364, 150, 8, 14)}
     ${carta(54, 150, -14, 'copas', p)}${carta(342, 214, 12, 'espadas', p)}
     ${chave(72, 74, -30)}${relogio(336, 96, p)}${frasco(48, 292, p)}${xicara(340, 300, p)}
-    ${cacho(112, 104, 1, p)}${cacho(278, 104, -1, p)}
-    ${rosa(96, 346, .9, '#F4A9C0', '#D97B9C')}${folha(84, 340, -150, .9)}${folha(108, 342, -30, .9, VERDE2)}${rosa(294, 346, .9, '#FAD3E0', '#E58FAE')}${folha(306, 340, -30, .9)}${folha(282, 342, -150, .9, VERDE2)}
+    ${cacho(104, 118, 1)}${cacho(286, 118, -1)}
+    ${ramo(90, 350, 1)}${ramo(300, 350, -1)}
     ${cogumelo(62, 362, 1.3, p, p.c[0])}${cogumelo(324, 362, 1.05, p, p.c[4])}${cogumelo(338, 362, .75, p, p.c[2])}
     <text x="195" y="172" text-anchor="middle" font-family="${SERIF}" font-weight="700" font-size="12.5" letter-spacing="2.4" fill="${p.textoPainelSuave}">ÁLBUM DA FESTA</text>
     <text x="195" y="${idade ? 224 : 246}" text-anchor="middle" font-family="${SERIF}" font-style="italic" font-weight="700" font-size="${fs.toFixed(0)}" fill="${p.textoPainel}" ${largo ? 'textLength="176" lengthAdjust="spacingAndGlyphs"' : ''}>${esc(nome)}</text>
