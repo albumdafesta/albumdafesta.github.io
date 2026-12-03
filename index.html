@@ -3599,7 +3599,7 @@ function atualizarFesta(f, doTelao = false) {
     // telão rodando: troca as cores e a arte sem parar as fotos; nas outras telas, redesenha
     if (doTelao && T.rodando)
         carregarTema().then(() => { const h = $('.heroTl'); if (h)
-            h.innerHTML = heroBaloes(); });
+            h.innerHTML = Tema.hero ? Tema.hero() : heroBaloes(); });
     else
         carregarTema().then(render);
 }
