@@ -21,6 +21,8 @@
     document.head.appendChild(l);
   }
   const SERIF = "'Cormorant Garamond', Georgia, 'Times New Roman', serif";
+  // a idade usa numerais alinhados (o 1 não vira "I"); se a fonte não carregar, cai para Times, que também tem numerais alinhados
+  const SERIF_NUM = "'Cormorant Garamond', 'Times New Roman', Times, serif";
 
   /* ---------- naipes (desenhados em um quadrado de -1 a 1) ---------- */
   const NAIPES = ['copas', 'ouros', 'espadas', 'paus'];
@@ -101,7 +103,7 @@
     ${cogumelo(62, 362, 1.3, p, p.c[0])}${cogumelo(324, 362, 1.05, p, p.c[4])}${cogumelo(338, 362, .75, p, p.c[2])}
     <text x="195" y="172" text-anchor="middle" font-family="${SERIF}" font-weight="700" font-size="12.5" letter-spacing="2.4" fill="${p.textoPainelSuave}">ÁLBUM DA FESTA</text>
     <text x="195" y="${idade ? 224 : 246}" text-anchor="middle" font-family="${SERIF}" font-style="italic" font-weight="700" font-size="${fs.toFixed(0)}" fill="${p.textoPainel}" ${largo ? 'textLength="176" lengthAdjust="spacingAndGlyphs"' : ''}>${esc(nome)}</text>
-    ${idade ? `<text x="195" y="346" text-anchor="middle" font-family="${SERIF}" font-weight="700" font-size="${idade.length > 1 ? 112 : 142}" fill="${p.numero}" stroke="#fff" stroke-width="6" paint-order="stroke" style="filter:drop-shadow(0 8px 10px rgba(${p.sombra},.15))">${esc(idade)}</text>` : ''}
+    ${idade ? `<text x="195" y="346" text-anchor="middle" font-family="${SERIF_NUM}" font-weight="700" font-size="${idade.length > 1 ? 112 : 142}" fill="${p.numero}" stroke="#fff" stroke-width="6" paint-order="stroke" style="font-variant-numeric:lining-nums;font-feature-settings:'lnum' 1;filter:drop-shadow(0 8px 10px rgba(${p.sombra},.15))">${esc(idade)}</text>` : ''}
   </svg>`;
   }
 
