@@ -1,14 +1,14 @@
 /* Tema personalizado "País das Maravilhas": inspirado no clássico de Lewis Carroll (1865, domínio público).
    Tudo aqui é desenho original: portinha com buraco de fechadura, naipes de baralho, chave dourada, relógio de bolso,
    frasco "Drink me", xícara de chá, cogumelos e piso de xadrez. Não usa personagens, roupas nem desenhos de nenhuma adaptação
-   (nem do filme da Disney), nem ilustrações modernas: só objetos e cores. O azul entra como cor do céu e do chá.
+   (nem do filme da Disney), nem ilustrações modernas: só objetos e cores. O azul entra como cor do céu e do chá, e o rosa bem claro e as flores dão o ar de festa de menina.
    Só carrega quando o festa.json tem "tema": "pais-das-maravilhas". */
 (function () {
   const PAL_MARAVILHAS = {
-    nome: 'País das Maravilhas', c: ['#5B9BD5', '#F2C14E', '#D64550', '#8FD0BE', '#B79AD6'], chao: '#F3F8FD', painel: '#FFFFFF',
+    nome: 'País das Maravilhas', c: ['#5B9BD5', '#F2C14E', '#D64550', '#8FD0BE', '#F4A9C0'], chao: '#FDF5F9', painel: '#FFFCFD',
     textoPainel: '#1F3A6B', textoPainelSuave: '#6B83A8', brilho: false, numero: '#D9A21F', botao: '#1F3A6B', estrela: '#F2C14E', lua: false,
-    nuvem: '#D6E6F6', linha: '#5B9BD5', texto: '#26406B', marinho: '#1F3A6B', suave: '#6B83A8',
-    agua1: '#EAF3FB', agua2: '#D3E5F5', agua3: '#A8CBEA', borda: '#D5E3F2', sombra: '31,58,107'
+    nuvem: '#F9DCE8', linha: '#5B9BD5', texto: '#26406B', marinho: '#1F3A6B', suave: '#6B83A8',
+    agua1: '#FDEEF4', agua2: '#F9D9E6', agua3: '#F2B5CB', borda: '#F3DCE6', sombra: '31,58,107'
   };
   const OURO = '#E0A92E', PAPEL = '#FFF9EC';
   let idTema = 0;
@@ -26,15 +26,18 @@
 
   /* ---------- naipes (desenhados em um quadrado de -1 a 1) ---------- */
   const NAIPES = ['copas', 'ouros', 'espadas', 'paus'];
+  const ITENS_FX = ['copas', 'ouros', 'espadas', 'paus', 'flor', 'flor'];   // nos efeitos, as flores aparecem junto com os naipes
+  const petalas = cor => [0, 72, 144, 216, 288].map(a => `<circle cx="${(Math.sin(a * Math.PI / 180) * .55).toFixed(2)}" cy="${(-Math.cos(a * Math.PI / 180) * .55).toFixed(2)}" r=".4" fill="${cor}"/>`).join('');
   function naipeInterno(tipo, cor) {
     switch (tipo) {
       case 'copas': return `<path d="M0 .85C-1.25 .05-1.05-.85-.5-.9C-.2-.93 0-.75 0-.5C0-.75 .2-.93 .5-.9C1.05-.85 1.25 .05 0 .85Z" fill="${cor}"/>`;
       case 'ouros': return `<path d="M0-1L.68 0L0 1L-.68 0Z" fill="${cor}"/>`;
       case 'espadas': return `<path d="M0-1C.5-.45 1.05-.1 1 .38C.95 .8 .35 .85 .12 .5C.12 .8 .2 .95 .38 1L-.38 1C-.2 .95-.12 .8-.12 .5C-.35 .85-.95 .8-1 .38C-1.05-.1-.5-.45 0-1Z" fill="${cor}"/>`;
+      case 'flor': return `${petalas(cor)}<circle r=".26" fill="#F2C14E"/>`;
       default: return `<g fill="${cor}"><circle cx="0" cy="-.5" r=".42"/><circle cx="-.5" cy=".18" r=".42"/><circle cx=".5" cy=".18" r=".42"/><path d="M-.12 .2L-.2 1L.2 1L.12 .2Z"/></g>`;
     }
   }
-  const corNaipe = (tipo, p) => (tipo === 'copas' || tipo === 'ouros') ? p.c[2] : p.marinho;
+  const corNaipe = (tipo, p) => tipo === 'flor' ? p.c[4] : (tipo === 'copas' || tipo === 'ouros') ? p.c[2] : p.marinho;
   const naipe = (tipo, cor, x, y, s, rot = 0) => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})">${naipeInterno(tipo, cor)}</g>`;
   const naipeSvg = (tipo, cor, w) => `<svg width="${w}" height="${w}" viewBox="-1.1 -1.1 2.2 2.2" aria-hidden="true">${naipeInterno(tipo, cor)}</svg>`;
 
@@ -72,6 +75,16 @@
       <path d="M18-4c11-3 13 12-2 15" fill="none" stroke="${p.c[0]}" stroke-width="2.6" stroke-linecap="round"/>
       <path d="M-18-8H18C18 8 10 18 0 18C-10 18-18 8-18-8Z" fill="#fff" stroke="${p.c[0]}" stroke-width="2.6" stroke-linejoin="round"/>
       <path d="M-16.6 0H16.6" stroke="${OURO}" stroke-width="2.2"/><path d="M-12 7H12" stroke="${p.c[0]}" stroke-width="1.4" opacity=".6"/></g></g>`;
+  const VERDE = '#8FBF9F', VERDE2 = '#6FA987';
+  const folha = (x, y, rot, s, cor = VERDE) => `<ellipse cx="${x}" cy="${y}" rx="${7 * s}" ry="${3 * s}" fill="${cor}" transform="rotate(${rot} ${x} ${y})"/>`;
+  const rosa = (x, y, s, cor, escura) => `<g transform="translate(${x} ${y}) scale(${s})"><circle r="10" fill="${cor}"/>
+      <path d="M-6.5-1.5a6.5 6.5 0 0 1 13 0a4.6 4.6 0 0 1-8.4 2.8a2.8 2.8 0 0 1 3.8-3.6" fill="none" stroke="${escura}" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M-8.6 4.4Q0 11.4 8.6 4.4" fill="none" stroke="${escura}" stroke-width="1.3" stroke-linecap="round" opacity=".7"/></g>`;
+  // um cachinho de rosas e florzinhas com folhas; espelhado quando espelho = -1
+  const cacho = (x, y, espelho, p) => `<g transform="translate(${x} ${y}) scale(${espelho * 1.4} 1.4)">
+      ${folha(-22, -16, -120, 1.1)}${folha(14, -18, -60, 1.1, VERDE2)}${folha(-14, 12, 35, 1)}${folha(12, 12, -20, 1, VERDE2)}${folha(-30, 2, 170, .9)}
+      ${rosa(0, 0, 1.15, '#F4A9C0', '#D97B9C')}${rosa(-19, -10, .8, '#FAD3E0', '#E58FAE')}${rosa(15, -9, .7, '#F8C2D3', '#E58FAE')}
+      ${naipe('flor', '#FFFFFF', 5, -22, 6.5)}${naipe('flor', p.c[0], -9, 14, 5)}${naipe('flor', '#FAD3E0', 24, 4, 5)}</g>`;
   const cogumelo = (x, y, s, p, cor) => `<g transform="translate(${x} ${y}) scale(${s})">
       <rect x="-5" y="-16" width="10" height="16" rx="4" fill="${PAPEL}" stroke="${p.borda}" stroke-width="1.5"/>
       <path d="M-18-13a18 14 0 0 1 36 0z" fill="${cor}"/>
@@ -90,16 +103,18 @@
     <defs><filter id="sm${k}" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="rgb(${p.sombra})" flood-opacity=".16"/></filter>
       <pattern id="ck${k}" width="44" height="26" patternUnits="userSpaceOnUse" x="36" y="362">
         <rect width="22" height="13" fill="${p.c[0]}"/><rect x="22" y="13" width="22" height="13" fill="${p.c[0]}"/>
-        <rect x="22" width="22" height="13" fill="#fff"/><rect y="13" width="22" height="13" fill="#fff"/></pattern></defs>
+        <rect x="22" width="22" height="13" fill="#FDE6EE"/><rect y="13" width="22" height="13" fill="#FDE6EE"/></pattern></defs>
     <path d="${porta}" fill="${p.painel}" stroke="${p.c[0]}" stroke-width="6" filter="url(#sm${k})"/>
     <path d="${portaDentro}" fill="none" stroke="${OURO}" stroke-width="1.6"/>
     <circle cx="195" cy="116" r="6.5" fill="${p.marinho}"/><path d="M191.4 120.5L198.6 120.5L200.8 134L189.2 134Z" fill="${p.marinho}"/>
     <rect x="36" y="362" width="318" height="26" fill="url(#ck${k})" stroke="${p.c[0]}" stroke-width="2"/>
     ${estrelas}
-    ${naipe('ouros', p.c[2], 132, 76, 9, -10)}${naipe('copas', p.c[2], 262, 70, 10, 12)}${naipe('paus', p.marinho, 196, 40, 8)}
+    ${naipe('ouros', p.c[2], 150, 34, 8, -10)}${naipe('copas', p.c[2], 240, 30, 9, 12)}${naipe('paus', p.marinho, 196, 44, 8)}
     ${naipe('espadas', p.marinho, 28, 214, 9, -14)}${naipe('ouros', p.c[2], 364, 150, 8, 14)}
     ${carta(54, 150, -14, 'copas', p)}${carta(342, 214, 12, 'espadas', p)}
     ${chave(72, 74, -30)}${relogio(336, 96, p)}${frasco(48, 292, p)}${xicara(340, 300, p)}
+    ${cacho(112, 104, 1, p)}${cacho(278, 104, -1, p)}
+    ${rosa(96, 346, .9, '#F4A9C0', '#D97B9C')}${folha(84, 340, -150, .9)}${folha(108, 342, -30, .9, VERDE2)}${rosa(294, 346, .9, '#FAD3E0', '#E58FAE')}${folha(306, 340, -30, .9)}${folha(282, 342, -150, .9, VERDE2)}
     ${cogumelo(62, 362, 1.3, p, p.c[0])}${cogumelo(324, 362, 1.05, p, p.c[4])}${cogumelo(338, 362, .75, p, p.c[2])}
     <text x="195" y="172" text-anchor="middle" font-family="${SERIF}" font-weight="700" font-size="12.5" letter-spacing="2.4" fill="${p.textoPainelSuave}">ÁLBUM DA FESTA</text>
     <text x="195" y="${idade ? 224 : 246}" text-anchor="middle" font-family="${SERIF}" font-style="italic" font-weight="700" font-size="${fs.toFixed(0)}" fill="${p.textoPainel}" ${largo ? 'textLength="176" lengthAdjust="spacingAndGlyphs"' : ''}>${esc(nome)}</text>
@@ -112,7 +127,7 @@
     if (Fx.calmo) return;
     const p = PAL(), fx = Fx.camada();
     for (let i = 0; i < n; i++) {
-      const tipo = NAIPES[Math.floor(Math.random() * 4)], w = 16 + Math.random() * 18, el = document.createElement('div');
+      const tipo = ITENS_FX[Math.floor(Math.random() * ITENS_FX.length)], w = 16 + Math.random() * 18, el = document.createElement('div');
       el.innerHTML = naipeSvg(tipo, corNaipe(tipo, p), w);
       el.style.cssText = `position:fixed;left:${x - w / 2}px;top:${y - w / 2}px;pointer-events:none;z-index:60;transition:transform 1.7s cubic-bezier(.2,.7,.3,1),opacity 1.7s`;
       fx.appendChild(el);
@@ -120,10 +135,10 @@
       setTimeout(() => el.remove(), 1800);
     }
   }
-  // um naipe desce devagar pelo telão, balançando
+  // um naipe ou uma flor desce devagar pelo telão, balançando
   function queda() {
     if (Fx.calmo) return;
-    const p = PAL(), tipo = NAIPES[Math.floor(Math.random() * 4)], w = 26 + Math.random() * 22, el = document.createElement('div');
+    const p = PAL(), tipo = ITENS_FX[Math.floor(Math.random() * ITENS_FX.length)], w = 26 + Math.random() * 22, el = document.createElement('div');
     el.innerHTML = naipeSvg(tipo, corNaipe(tipo, p), w);
     el.style.cssText = `position:fixed;left:${Math.random() * 92}vw;top:-60px;pointer-events:none;z-index:2;opacity:.55`;
     Fx.camada().appendChild(el);
@@ -145,8 +160,8 @@
     hero,
     aplicar() { aplicarVars(PAL_MARAVILHAS); },
     fundo(grande = false) {
-      const p = PAL(), n = grande ? [[3, 62, 5, 0], [66, 6, 4, 1], [90, 44, 5, 2], [38, 84, 4, 3], [20, 18, 3, 1]] : [[-2, 16, 70, 0], [78, 38, 60, 2], [8, 70, 56, 3], [70, 80, 52, 1]];
-      return `<div class="fundoB" aria-hidden="true">${n.map(([x, y, w, t], i) => `<span class="suitB" style="left:${x}%;top:${y}%;animation-delay:${-i * 6}s">${naipeSvg(NAIPES[t], corNaipe(NAIPES[t], p), grande ? w * innerWidth / 100 : w)}</span>`).join('')}</div>`;
+      const p = PAL(), IT = ['copas', 'ouros', 'espadas', 'paus', 'flor'], n = grande ? [[3, 62, 5, 4], [66, 6, 4, 1], [90, 44, 5, 4], [38, 84, 4, 3], [20, 18, 3, 0], [55, 60, 3, 4]] : [[-2, 16, 70, 4], [78, 38, 60, 2], [8, 70, 56, 4], [70, 80, 52, 1], [44, 52, 44, 4]];
+      return `<div class="fundoB" aria-hidden="true">${n.map(([x, y, w, t], i) => `<span class="suitB" style="left:${x}%;top:${y}%;animation-delay:${-i * 6}s">${naipeSvg(IT[t], corNaipe(IT[t], p), grande ? w * innerWidth / 100 : w)}</span>`).join('')}</div>`;
     },
     cabecalho() {
       return `<header class="topoB">${hero()}
