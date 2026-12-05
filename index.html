@@ -2530,8 +2530,7 @@ document.addEventListener('click', async (e) => {
             if (navigator.share)
                 await navigator.share({ title: 'Álbum da festa de ' + N(), text: 'Mande suas ' + FV() + ' da festa de ' + N() + '!', url });
             else {
-                await navigator.clipboard.writeText(url);
-                toast('Link copiado');
+                toast((await copiarTexto(url)) ? 'Link copiado' : 'Não deu para copiar: ' + url);
             }
         }
         catch (_e) { }
@@ -3739,13 +3738,32 @@ document.addEventListener('click', async (e) => {
         return;
     }
     if (c === 'copiar') {
-        try {
-            await navigator.clipboard.writeText(e.target.closest('[data-link]').dataset.link);
+        const url = e.target.closest('[data-link]').dataset.link;
+        if (await copiarTexto(url))
             toast('Link copiado');
+        else if (navigator.share) {
+            try {
+                await navigator.share({ url });
+            }
+            catch (_b) { }
         }
-        catch (_b) {
-            toast('Não deu para copiar. Segure o link para copiar.');
+        else {
+            const code = e.target.closest('[data-link]').querySelector('code');
+            if (code) {
+                const r = document.createRange();
+                r.selectNodeContents(code);
+                const sel = getSelection();
+                sel.removeAllRanges();
+                sel.addRange(r);
+            }
+            toast('Não deu para copiar sozinho. O link está selecionado: use Copiar do seu aparelho.');
         }
+        return;
+    }
+    if (c === 'emailLinks') {
+        const base = location.href.split('#')[0].split('?')[0] + '?f=' + encodeURIComponent(criada);
+        const corpo = ['Links do álbum da festa:', '', 'Convidados (QR das mesas): ' + base, 'Telão (computador ligado à TV): ' + base + '#telao', 'Área dos pais (entra com o PIN): ' + base + '#pais', 'QR para imprimir: ' + base + '#qr', '', 'O PIN não vai neste e-mail: guarde-o à parte.'].join('\n');
+        location.href = 'mailto:?subject=' + encodeURIComponent('Links do álbum da festa') + '&body=' + encodeURIComponent(corpo);
         return;
     }
     if (c === 'briefing') {
@@ -3797,6 +3815,30 @@ function briefingPronto() {
     <div class="resumo"><div><span>Protocolo</span><b>${esc(briefingEnviado.protocolo)}</b></div></div>
     <p class="sub" style="margin-top:16px">Guarde o PIN que você escolheu: é com ele que vocês entram na área dos pais.</p></div>`;
 }
+// copia mesmo quando a API de área de transferência é bloqueada (página sem HTTPS, permissão negada, navegador embutido)
+async function copiarTexto(txt) {
+    try {
+        await navigator.clipboard.writeText(txt);
+        return true;
+    }
+    catch (_a) { }
+    try {
+        const ta = document.createElement('textarea');
+        ta.value = txt;
+        ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        ta.setSelectionRange(0, txt.length);
+        const ok = document.execCommand('copy');
+        ta.remove();
+        return ok;
+    }
+    catch (_b) {
+        return false;
+    }
+}
 function criarPronto() {
     const base = location.href.split('#')[0].split('?')[0] + '?f=' + encodeURIComponent(criada);
     const link = (titulo, dica, url) => `<div class="linkL" data-link="${esc(url)}"><div class="txt"><b>${titulo}</b>${dica}<code>${esc(url)}</code></div>
@@ -3805,7 +3847,8 @@ function criarPronto() {
     <p class="sub">Guarde estes links. O dos convidados é o que vai no QR das mesas.</p>
     <div class="links">${link('Convidados', 'Para mandar no grupo e imprimir no QR.', base)}${link('Telão', 'Abra no computador ligado à TV.', base + '#telao')}
       ${link('Área dos pais', 'Entra com o PIN que você escolheu.', base + '#pais')}${link('QR para as mesas', 'Página pronta para imprimir.', base + '#qr')}</div>
-    <a class="btn" style="width:100%;margin-top:16px" href="${esc(base)}">Abrir o álbum</a></div>`;
+    <button class="btn-sec" style="width:100%;margin-top:16px" data-c="emailLinks">Enviar os links por e-mail</button>
+    <a class="btn" style="width:100%;margin-top:8px" href="${esc(base)}">Abrir o álbum</a></div>`;
 }
 /* ---------- início ---------- */
 // festa salva no aparelho (abre sem internet) e atualizada pelo back-end
