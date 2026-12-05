@@ -594,6 +594,7 @@ const CONFIG = {
     QUALIDADE: 0.85,
     VIDEO_SEG: 30, // duração máxima de vídeo
     VIDEO_PREVIA_SEG: 8, // no telão, o vídeo do convidado passa só os primeiros segundos
+    VIDEO_TELAO_MB: 30, // tamanho máximo do vídeo do telão (guardado na nuvem)
     VIDEO_MAX_MB: 25, // tamanho máximo do vídeo depois de preparado
     VIDEO_DIRETO_MB: 24, // até este tamanho (mp4/webm), o vídeo vai como foi gravado
     TERMOS_VERSAO: '2026-11-20.3', // mude a cada nova versão dos textos: o convidado aceita de novo
@@ -1906,7 +1907,7 @@ function telao() {
             <div class="soltar" id="soltarVideo"><div id="videoInfo">Verificando…</div></div>
             <div class="acoes"><button class="btn-sec" id="escolherVideo">${ic('galeria')}<span id="txtEscolher">Subir vídeo</span></button>
               <span class="info">Na festa: botão "Tocar vídeo" na área dos pais, ou tecla V.</span></div>
-            <p class="avisoVideo"><b>Atenção:</b> O vídeo fica salvo só no aparelho e no navegador em que foi enviado. Se no dia da festa o telão for aberto em outro computador, suba o vídeo de novo por lá.</p>
+            <p class="avisoVideo">O vídeo enviado pela área dos pais fica na nuvem e este telão baixa a cópia sozinho. Se subir um vídeo só aqui, ele vale apenas neste aparelho e navegador.</p>
             <input type="file" id="arquivoVideo" accept="video/*" hidden>
           </div>` : ''}
           ${mod('playlist') ? `<div class="cartao">
@@ -1935,6 +1936,7 @@ function telao() {
             $('#videoInfo').textContent = 'Guardando o vídeo…';
             try {
                 await VideoLocal.salvar(f);
+                local.set('videoTelaoT', Date.now());
                 videoURL = null;
                 mostrarVideoGuardado(f);
             }
@@ -1948,7 +1950,7 @@ function telao() {
         zona.addEventListener('dragover', e => { e.preventDefault(); zona.classList.add('sobre'); });
         zona.addEventListener('dragleave', () => zona.classList.remove('sobre'));
         zona.addEventListener('drop', e => { e.preventDefault(); zona.classList.remove('sobre'); guardar(e.dataTransfer.files[0]); });
-        VideoLocal.ler().then(mostrarVideoGuardado);
+        TelaoVideo.sincronizar().then(mostrarVideoGuardado);
         $('#videoTl video').addEventListener('ended', pararVideo);
     }
     if (EM_PREVIA()) {
@@ -2260,10 +2262,13 @@ function pais() {
         <p style="margin:10px 0 0;color:var(--suave);font-size:13px">O telão pega a playlist nova em até 15 segundos.</p>
       </form>` : ''}
       ${mod('video') ? `<div class="group-title"><span>Vídeo no telão</span></div>
-      <div class="card">
-        <p style="margin:0 0 10px;color:var(--suave);font-size:14px">O vídeo é escolhido no telão do app, na tela de abertura ("Tem um vídeo para passar no telão?"). Daqui, vocês tocam em tela cheia: a música pausa e, quando o vídeo acaba, as fotos e a música voltam sozinhas.</p>
-        <p class="avisoVideo" style="margin:0 0 10px"><b>Atenção:</b> O vídeo fica salvo só no aparelho e no navegador em que foi enviado. Se no dia da festa o telão for aberto em outro computador, suba o vídeo de novo por lá.</p>
+      <div class="card" id="cardVideoTelao">
+        <p style="margin:0 0 10px;color:var(--suave);font-size:14px">Envie aqui o vídeo da festa (MP4, até ${CONFIG.VIDEO_TELAO_MB} MB). Ele fica guardado na nuvem e toca no telão em qualquer aparelho. O telão precisa estar aberto e com "Iniciar telão" apertado.</p>
+        <div id="videoTelaoInfo" style="font-size:15px;margin-bottom:10px" aria-live="polite">Verificando…</div>
+        <input type="file" id="videoTelaoArq" accept="video/*" hidden>
+        <div class="momentos" style="margin-bottom:8px"><button class="btn-sec" data-pais="video-enviar" id="btVideoEnviar">Enviar vídeo</button><button class="btn-sec" data-pais="video-remover" id="btVideoRemover" hidden>Remover vídeo</button></div>
         <div class="momentos"><button data-momento="video">Tocar vídeo</button><button class="btn-sec" data-momento="pararvideo">Parar vídeo</button></div>
+        <div id="videoTelaoStatus" style="font-size:14px;margin-top:10px;color:var(--suave)" aria-live="polite"></div>
       </div>` : ''}
       ${FESTA.personagem ? `<div class="group-title"><span>${esc(N())} fala no telão</span></div>
       <div class="card">
@@ -2309,6 +2314,8 @@ function pais() {
       <div class="gradePais" id="gradePais">${vazio('', 'Carregando…')}</div>
     </main>`;
     carregarPais();
+    if (mod('video'))
+        videoTelaoInfo();
     timers.push(setInterval(() => !document.hidden && carregarPais(), 30000));
 }
 async function carregarPais() {
@@ -2497,6 +2504,19 @@ document.addEventListener('click', async (e) => {
             atualizarFesta(Object.assign(Object.assign({}, FESTA), { missoes: lista }));
         return;
     }
+    if (acao === 'video-enviar') {
+        const inp = $('#videoTelaoArq');
+        if (inp)
+            inp.click();
+        return;
+    }
+    if (acao === 'video-remover') {
+        if (!confirm('Remover o vídeo do telão?'))
+            return;
+        if (await postPais({ acao: 'telao-video-remover' }, 'Vídeo removido do telão'))
+            videoTelaoInfo();
+        return;
+    }
     if (acao === 'sair') {
         sessionStorage.removeItem('album-token');
         location.hash = '';
@@ -2536,8 +2556,12 @@ document.addEventListener('click', async (e) => {
         return desenharPais();
     }
     const mo = (_b = t.closest('[data-momento]')) === null || _b === void 0 ? void 0 : _b.dataset.momento;
-    if (mo)
-        return postPais({ acao: 'momento', tipo: mo }, mo === 'video' ? 'O vídeo começa no telão em instantes' : mo === 'pararvideo' ? 'Parando o vídeo no telão' : `Enviado: "${momentos()[mo].botao}" aparece no telão em instantes`);
+    if (mo) {
+        const r = postPais({ acao: 'momento', tipo: mo }, mo === 'video' ? 'O vídeo começa no telão em instantes' : mo === 'pararvideo' ? 'Parando o vídeo no telão' : `Enviado: "${momentos()[mo].botao}" aparece no telão em instantes`);
+        if (mo === 'video')
+            r.then(ok => { if (ok !== false) acompanharTelao(); });
+        return r;
+    }
     const pe = (_c = t.closest('[data-pesca]')) === null || _c === void 0 ? void 0 : _c.dataset.pesca;
     if (pe === 'total') {
         const v = Math.round(+$('#nBaus').value);
@@ -3288,6 +3312,141 @@ const Spotify = {
         catch (_a) { } }
 };
 let videoURL = null;
+// vídeo do telão guardado no Drive da festa: o telão baixa a cópia mais nova (uma vez) e toca do próprio aparelho; funciona em qualquer navegador
+let videoTelaoUltimo = null, videoTelaoBase = 0;
+const mb = n => (n / 1048576).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' MB';
+// mostra nos pais o vídeo que está na nuvem e o último resultado do telão
+async function videoTelaoInfo() {
+    const el = $('#videoTelaoInfo');
+    if (!el)
+        return;
+    try {
+        const i = await TelaoVideo.info();
+        videoTelaoUltimo = i;
+        videoTelaoBase = (i.status && i.status.t) || 0;
+        el.innerHTML = i.video ? `<b>✓ Vídeo na nuvem:</b> ${esc(i.video.nome)} · ${mb(i.video.bytes)}` : 'Nenhum vídeo enviado ainda.';
+        const rm = $('#btVideoRemover');
+        if (rm)
+            rm.hidden = !i.video;
+        const st = $('#videoTelaoStatus');
+        if (st && i.status)
+            st.textContent = (i.status.ok ? '✓ Telão: ' : '⚠ Telão: ') + i.status.msg + ' (' + hora(i.status.t) + ')';
+    }
+    catch (e) {
+        el.textContent = 'Não deu para verificar o vídeo agora.';
+    }
+}
+// depois de "Tocar vídeo", espera o telão contar o que aconteceu
+async function acompanharTelao() {
+    const st = $('#videoTelaoStatus');
+    if (st)
+        st.textContent = 'Chamando o telão…';
+    for (let k = 0; k < 12; k++) {
+        await new Promise(r => setTimeout(r, 2500));
+        if (location.hash !== '#pais')
+            return;
+        try {
+            const i = await TelaoVideo.info();
+            if (i.status && i.status.t > videoTelaoBase) {
+                videoTelaoBase = i.status.t;
+                if (st)
+                    st.textContent = (i.status.ok ? '✓ Telão: ' : '⚠ Telão: ') + i.status.msg;
+                return;
+            }
+        }
+        catch (e) { }
+    }
+    if (st)
+        st.textContent = '⚠ O telão não respondeu. Confira se ele está aberto e com "Iniciar telão" apertado.';
+}
+// o navegador dos pais consegue abrir o vídeo? (se não, o do telão provavelmente também não)
+function videoLegivel(file) {
+    return new Promise(res => {
+        const u = URL.createObjectURL(file), v = document.createElement('video');
+        const fim = ok => { URL.revokeObjectURL(u); res(ok); };
+        v.preload = 'metadata';
+        v.onloadedmetadata = () => fim(true);
+        v.onerror = () => fim(false);
+        setTimeout(() => fim(true), 6000);
+        v.src = u;
+    });
+}
+async function enviarVideoTelao(file) {
+    const st = $('#videoTelaoStatus'), bt = $('#btVideoEnviar');
+    if (!file)
+        return;
+    if (!/^video\//.test(file.type || '') && !/\.(mp4|mov|m4v|webm)$/i.test(file.name || ''))
+        return toast('Escolha um arquivo de vídeo');
+    if (file.size > CONFIG.VIDEO_TELAO_MB * 1048576) {
+        if (st)
+            st.textContent = `⚠ Esse vídeo tem ${mb(file.size)}. O limite é ${CONFIG.VIDEO_TELAO_MB} MB. Comprima o vídeo (ou encurte) e tente de novo.`;
+        return;
+    }
+    if (!(await videoLegivel(file))) {
+        if (st)
+            st.textContent = '⚠ Este formato de vídeo não abre no navegador (comum em vídeos de iPhone em HEVC). Exporte em MP4 (H.264) e tente de novo.';
+        return;
+    }
+    if (EM_PREVIA())
+        return toast('Na prévia nada é enviado');
+    if (bt)
+        bt.disabled = true;
+    if (st)
+        st.textContent = `Enviando ${mb(file.size)}… pode levar alguns minutos. Mantenha esta tela aberta.`;
+    try {
+        const dados = await lerBase64(file);
+        await apiPost({ acao: 'telao-video', token: sessionStorage.getItem('album-token'), nome: file.name || 'video.mp4', mime: file.type || 'video/mp4', dados });
+        toast('Vídeo guardado na nuvem. Já pode tocar no telão.');
+        if (st)
+            st.textContent = '';
+        await videoTelaoInfo();
+    }
+    catch (e) {
+        if (st)
+            st.textContent = '⚠ Não deu para enviar: ' + (/ocupado/i.test(e.message) ? 'o servidor está ocupado, tente de novo em instantes.' : e.message);
+    }
+    finally {
+        if (bt)
+            bt.disabled = false;
+    }
+}
+document.addEventListener('change', e => { if (location.hash === '#pais' && e.target.id === 'videoTelaoArq') {
+    const f = e.target.files[0];
+    e.target.value = '';
+    enviarVideoTelao(f);
+} });
+const TelaoVideo = {
+    info() { return apiGet({ acao: 'telao-video-info' }); },
+    async baixar() {
+        const r = await apiGet({ acao: 'telao-video' });
+        const bin = Uint8Array.from(atob(r.dados), c => c.charCodeAt(0));
+        return { t: r.t, file: new File([bin], r.nome || 'video.mp4', { type: r.mime || 'video/mp4' }) };
+    },
+    // garante no aparelho a cópia mais nova e devolve o arquivo (ou null se não há vídeo)
+    async sincronizar() {
+        if (EM_PREVIA() || !configurado())
+            return VideoLocal.ler();
+        try {
+            const i = await this.info();
+            if (i.video) {
+                const atual = await VideoLocal.ler();
+                if (!atual || i.video.t > local.get('videoTelaoT', 0)) {
+                    const b = await this.baixar();
+                    await VideoLocal.salvar(b.file);
+                    local.set('videoTelaoT', b.t);
+                    videoURL = null;
+                    return b.file;
+                }
+                return atual;
+            }
+        }
+        catch (e) { }
+        return VideoLocal.ler();
+    },
+    // o telão conta aos pais se conseguiu tocar (e o motivo, se não)
+    relatar(ok, msg) { if (configurado() && !EM_PREVIA())
+        apiPost({ acao: 'telao-status', ok, msg }).catch(() => { }); }
+};
 // mostra na tela "Iniciar telão" o vídeo guardado (prévia sem som, nome e duração)
 function mostrarVideoGuardado(f) {
     const info = $('#videoInfo');
@@ -3313,24 +3472,33 @@ async function tocarVideo() {
     const el = $('#videoTl'), v = $('#videoTl video');
     if (!el || !v)
         return;
-    if (!videoURL) {
-        const f = await VideoLocal.ler();
-        if (!f) {
-            toast('Nenhum vídeo guardado no telão do app. Suba o vídeo na tela de abertura do telão.');
-            return;
-        }
-        videoURL = URL.createObjectURL(f);
+    const f = await TelaoVideo.sincronizar();
+    if (!f) {
+        toast('Nenhum vídeo no telão. Envie o vídeo pela área dos pais.');
+        TelaoVideo.relatar(false, 'Nenhum vídeo foi enviado para o telão');
+        return;
     }
+    if (!videoURL)
+        videoURL = URL.createObjectURL(f);
     Spotify.pausar();
+    v.onerror = () => { TelaoVideo.relatar(false, 'O navegador do telão não consegue tocar este formato de vídeo'); pararVideo(); };
     v.src = videoURL;
     v.currentTime = 0;
     el.hidden = false;
     try {
         await v.play();
+        TelaoVideo.relatar(true, 'Tocando no telão');
     }
     catch (_a) {
         v.muted = true;
-        v.play().catch(() => { });
+        try {
+            await v.play();
+            TelaoVideo.relatar(true, 'Tocando sem som (o navegador bloqueou o áudio)');
+        }
+        catch (e2) {
+            TelaoVideo.relatar(false, 'Não foi possível tocar: ' + ((e2 && e2.name) || 'erro'));
+            pararVideo();
+        }
     }
 }
 function pararVideo() {
