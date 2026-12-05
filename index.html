@@ -146,6 +146,16 @@
   .recado { margin-top:12px; border-top:2px dashed var(--borda); padding-top:4px; }
   .recado > button { width:100%; justify-content:flex-start; padding:0; color:var(--botao); background:transparent; font-size:16px; }
   .recado .field { margin-top:4px; }
+  .missoes { margin-top:12px; }
+  .missoes h2 { margin:0; font-family:var(--display); font-weight:600; font-size:19px; color:var(--marinho); }
+  .missoes p { margin:4px 0 12px; font-size:14px; color:var(--suave); }
+  .listaM { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; }
+  .missao { box-sizing:border-box; width:100%; min-width:0; display:flex; align-items:center; gap:8px; min-height:56px; padding:8px 12px; text-align:left; font-size:15px; line-height:1.2; color:var(--marinho);
+    background:var(--agua1); border:2px solid var(--agua2); border-radius:16px; cursor:pointer; }
+  .missao .box { flex:none; width:24px; height:24px; border-radius:50%; border:2px solid var(--agua3); display:grid; place-items:center; font-size:14px; color:#fff; }
+  .missao.feita { background:#fff; border-color:var(--borda); color:var(--suave); }
+  .missao.feita .box { background:var(--botao); border-color:var(--botao); }
+  .missoes .progresso { font-size:13px; color:var(--suave); margin-top:8px; }
 
   .fila { margin-top:12px; display:grid; gap:8px; }
   .fila:empty { display:none; }
@@ -627,6 +637,10 @@ const FESTA_PADRAO = { versao: 1, id: '', aniversariante: 'Aniversariante', idad
 let FESTA = Object.assign({}, FESTA_PADRAO);
 const festaId = () => new URLSearchParams(location.search).get('f') || '';
 const N = () => FESTA.aniversariante || 'Aniversariante';
+// missões para os convidados: sem lista na festa, vale a padrão; lista vazia desliga o recurso
+const MISSOES_PADRAO = ['Foto da mamãe com {n}', 'Foto do papai com {n}', 'Foto dos avós com {n}', 'Foto do bolo', 'Foto do parabéns', 'Foto da decoração', 'Foto da mesa de doces', 'Selfie com quem está ao seu lado'];
+const missoes = () => (Array.isArray(FESTA.missoes) ? FESTA.missoes : MISSOES_PADRAO).map(m => String(m).replace(/\{n\}/g, N())).filter(Boolean);
+let missaoAtual = '';
 const mod = m => !!(FESTA.modulos && FESTA.modulos[m]);
 const PAL = () => {
     // tema personalizado pode trazer a própria paleta (Tema.paleta); senão vale a escolhida no festa.json
@@ -1306,6 +1320,8 @@ async function adicionarFotos(files) {
     var _a;
     const nome = local.get('nome', '');
     const recado = (((_a = $('#recado')) === null || _a === void 0 ? void 0 : _a.value) || '').trim();
+    const missao = missaoAtual;
+    missaoAtual = '';
     let n = 0;
     for (const f of files) {
         const video = /^video\//.test(f.type) || /\.(mp4|mov|webm|m4v)$/i.test(f.name);
@@ -1317,7 +1333,7 @@ async function adicionarFotos(files) {
         }
         try {
             const p = video ? await prepararVideo(f) : await preparar(f);
-            await Fila.por(Object.assign({ chave: uid(), criado: Date.now() + n, nome, recado, tentativas: 0 }, p));
+            await Fila.por(Object.assign({ chave: uid(), criado: Date.now() + n, nome, recado, missao, tentativas: 0 }, p));
             n++;
         }
         catch (e) {
@@ -1328,6 +1344,12 @@ async function adicionarFotos(files) {
     }
     if (!n)
         return;
+    if (missao) {
+        const fe = local.get('missoes', {});
+        fe[missao] = 1;
+        local.set('missoes', fe);
+        desenharMissoes();
+    }
     if ($('#recado')) {
         $('#recado').value = '';
         recadoAberto = false;
@@ -1359,7 +1381,7 @@ async function processar() {
                     mostrarTermos();
                     break;
                 }
-                const r = await apiPost({ acao: 'enviar', dispositivo: idAparelho(), aceite: local.get('termos', null), chave: prox.chave, nome: prox.nome, recado: prox.recado, mime: prox.mime, dados: prox.dados, mini: prox.m640 || '', w: prox.w, h: prox.h, tipo: prox.tipo || 'foto', dur: prox.dur || 0 });
+                const r = await apiPost({ acao: 'enviar', dispositivo: idAparelho(), aceite: local.get('termos', null), chave: prox.chave, nome: prox.nome, recado: prox.recado, missao: prox.missao || '', mime: prox.mime, dados: prox.dados, mini: prox.m640 || '', w: prox.w, h: prox.h, tipo: prox.tipo || 'foto', dur: prox.dur || 0 });
                 const meus = local.get('meus', []);
                 meus.unshift({ id: r.foto.id, t: r.foto.t, mini: prox.mini || '', tipo: r.foto.tipo || 'foto', dur: r.foto.dur || 0, mini640: r.foto.mini || '' });
                 local.set('meus', meus);
@@ -1477,6 +1499,16 @@ function encerrada() {
 }
 /* ---------- tela do convidado ---------- */
 let aba = 'minhas', albumCache = [], albumCarregado = false, recadoAberto = false;
+function desenharMissoes() {
+    const el = $('#blocoMissoes');
+    if (!el) return;
+    const lista = missoes(), feitas = local.get('missoes', {});
+    const n = lista.filter(m => feitas[m]).length;
+    el.innerHTML = `<h2>Missões da festa</h2><p>Escolha uma missão, tire a foto e pronto. Quantas quiser!</p>
+    <div class="listaM">${lista.map((m, i) => `<button type="button" class="missao${feitas[m] ? ' feita' : ''}" data-missao="${i}" data-pede-nome aria-label="${esc(m)}${feitas[m] ? ' (feita)' : ''}">
+      <span class="box" aria-hidden="true">${feitas[m] ? '✓' : ''}</span><span>${esc(m)}</span></button>`).join('')}</div>
+    ${n ? `<div class="progresso">${n} de ${lista.length} missões feitas</div>` : ''}`;
+}
 function convidado() {
     const nome = local.get('nome', '');
     const aberto = FESTA.envioAberto !== false;
@@ -1490,6 +1522,7 @@ function convidado() {
           <div id="blocoNome">${blocoNome(nome)}</div>
           <div class="recado" id="blocoRecado"></div>
         </section>` : `<div class="vazio">O envio de ${FV()} desta festa terminou. Você ainda pode ver o álbum abaixo.</div>`}
+        ${aberto && missoes().length ? `<section class="card missoes" aria-label="Missões da festa" id="blocoMissoes"></section>` : ''}
         ${mod('pescaria') ? `<a class="card bannerP" href="#pescar">
           <img class="ic" src="${IMG.peixes[2]}" alt="">
           <div class="txt"><b>Pescaria de lembrancinhas</b><span id="pescaSub">${esc(textoBanner())}</span></div>
@@ -1513,8 +1546,10 @@ function convidado() {
     <input class="esconder" type="file" id="galeria" accept="${videoLiberado() ? 'image/*,video/*' : 'image/*'}" multiple tabindex="-1">` : ''}`;
     if (!aberto)
         document.body.classList.add('sem-barra');
-    if (aberto)
+    if (aberto) {
         desenharRecado();
+        desenharMissoes();
+    }
     desenharAbas();
     renderFila();
     renderGrade();
@@ -1771,6 +1806,15 @@ document.addEventListener('click', async (e) => {
             falar('Antes, me conta: como você se chama?');
             return toast('Antes, conte como você se chama');
         }
+    }
+    if (t.closest('label[for=camera], label[for=cameraVideo], label[for=galeria]'))
+        missaoAtual = '';
+    const mi = t.closest('[data-missao]');
+    if (mi) {
+        missaoAtual = missoes()[+mi.dataset.missao] || '';
+        const cam = $('#camera');
+        if (cam) cam.click();
+        return;
     }
     if (t.closest('[data-salvar-nome]'))
         return salvarNome();
@@ -2248,6 +2292,11 @@ function pais() {
       ${(FESTA.tema || 'baloes') === 'baloes' ? `<div class="group-title"><span>Visual da festa</span></div>
       <div class="card"><p style="margin:0 0 10px;color:var(--suave);font-size:14px">Muda as cores no celular dos convidados e no telão (em até 15 segundos).</p>
         <div class="opcoesTema">${Object.entries(PALETAS).map(([k, p]) => `<button type="button" class="opTema" data-paleta-pais="${k}" aria-pressed="${FESTA.paleta === k}">${heroBaloes(p)}${esc(p.nome)}</button>`).join('')}</div></div>` : ''}
+      <div class="group-title"><span>Missões dos convidados</span></div>
+      <div class="card"><div class="field"><label for="missoesTxt">Uma missão por linha (até 12)</label>
+        <textarea id="missoesTxt" rows="8" maxlength="900" style="font-size:16px">${esc(missoes().join('\n'))}</textarea>
+        <div class="hint">Use {n} para o nome de ${esc(N())}. Deixe em branco para desligar as missões.</div></div>
+        <div class="linha2"><button class="btn" data-pais="missoes">Salvar missões</button><button class="btn btn-sec" data-pais="missoes-padrao">Usar sugestões</button></div></div>
       <div class="group-title"><span>Telão</span></div>
       <div class="card"><label style="display:flex;align-items:center;gap:12px;font-size:15px;cursor:pointer">
         <input type="checkbox" id="assinatura" style="width:24px;min-height:24px;flex:none" ${FESTA.assinatura !== false ? 'checked' : ''}>
@@ -2442,6 +2491,12 @@ document.addEventListener('click', async (e) => {
     }
     const t = e.target;
     const acao = (_a = t.closest('[data-pais]')) === null || _a === void 0 ? void 0 : _a.dataset.pais;
+    if (acao === 'missoes' || acao === 'missoes-padrao') {
+        const lista = (acao === 'missoes-padrao' ? MISSOES_PADRAO.map(m => m.replace(/\{n\}/g, N())) : (($('#missoesTxt') || {}).value || '').split('\n').map(x => x.trim()).filter(Boolean)).slice(0, 12);
+        if (await postPais({ acao: 'festa-config', missoes: lista }, lista.length ? 'Missões salvas' : 'Missões desligadas'))
+            atualizarFesta(Object.assign(Object.assign({}, FESTA), { missoes: lista }));
+        return;
+    }
     if (acao === 'sair') {
         sessionStorage.removeItem('album-token');
         location.hash = '';
