@@ -594,7 +594,7 @@ const CONFIG = {
     QUALIDADE: 0.85,
     VIDEO_SEG: 30, // duração máxima de vídeo
     VIDEO_PREVIA_SEG: 8, // no telão, o vídeo do convidado passa só os primeiros segundos
-    VIDEO_TELAO_MB: 30, // tamanho máximo do vídeo do telão (guardado na nuvem)
+    VIDEO_TELAO_MB: 100, // tamanho máximo do vídeo do telão (guardado na nuvem)
     VIDEO_MAX_MB: 25, // tamanho máximo do vídeo depois de preparado
     VIDEO_DIRETO_MB: 24, // até este tamanho (mp4/webm), o vídeo vai como foi gravado
     TERMOS_VERSAO: '2026-11-20.3', // mude a cada nova versão dos textos: o convidado aceita de novo
@@ -1161,6 +1161,66 @@ const Fila = {
 let filaCache = [];
 function carregarImg(src) {
     return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+}
+// redefinir o PIN: o servidor manda um código de 6 números para o e-mail cadastrado na festa
+function esqueciPin() {
+    const tela = html => { $('#app').innerHTML = `${Tema.fundo()}${avisoConfig()}<div class="login">${Tema.login()}${html}</div>`; };
+    const passo1 = () => {
+        tela(`<h1>Redefinir o PIN</h1><p>Mandamos um código de 6 números para o e-mail cadastrado nesta festa.</p>
+          <div class="field"><span class="hint" id="rpErro" style="color:var(--erro);text-align:center" aria-live="polite"></span></div>
+          <button id="rpPedir">Enviar código por e-mail</button>
+          <a class="btn btn-txt" href="#pais" id="rpVoltar">Voltar</a>`);
+        $('#rpVoltar').addEventListener('click', e => { e.preventDefault(); sessionStorage.removeItem('album-token'); pais(); });
+        $('#rpPedir').addEventListener('click', async (e) => {
+            const b = e.target;
+            b.disabled = true;
+            b.textContent = 'Enviando…';
+            try {
+                if (EM_PREVIA())
+                    throw new Error('Na prévia nada é enviado');
+                const r = await apiPost({ acao: 'pin-pedir' });
+                passo2(r.para);
+            }
+            catch (err) {
+                $('#rpErro').textContent = err.message === 'ocupado' ? 'O servidor está ocupado. Tente de novo.' : err.message;
+                b.disabled = false;
+                b.textContent = 'Enviar código por e-mail';
+            }
+        });
+    };
+    const passo2 = para => {
+        tela(`<h1>Confira seu e-mail</h1><p>Enviamos o código para <b>${esc(para || 'o e-mail da festa')}</b>. Vale por 15 minutos. Olhe também o spam.</p>
+          <form id="formRp">
+            <div class="field"><label for="rpCod">Código recebido</label><input id="rpCod" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required></div>
+            <div class="field"><label for="rpNovo">Novo PIN (6 a 8 números)</label><input id="rpNovo" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8" required>
+              <span class="hint" id="rpErro" style="color:var(--erro);text-align:center" aria-live="polite"></span></div>
+            <button>Salvar novo PIN</button>
+            <button type="button" class="btn-txt" id="rpOutro">Pedir outro código</button>
+          </form>`);
+        $('#rpOutro').addEventListener('click', passo1);
+        $('#formRp').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const b = e.target.querySelector('button'), novo = $('#rpNovo').value.replace(/\D/g, '');
+            if (novo.length < 6 || novo.length > 8) {
+                $('#rpErro').textContent = 'O PIN precisa ter de 6 a 8 números.';
+                return;
+            }
+            b.disabled = true;
+            b.textContent = 'Salvando…';
+            try {
+                await apiPost({ acao: 'pin-redefinir', codigo: $('#rpCod').value.trim(), novoPin: novo });
+                sessionStorage.removeItem('album-token');
+                toast('PIN alterado. Entre com o novo PIN.');
+                pais();
+            }
+            catch (err) {
+                $('#rpErro').textContent = err.message === 'ocupado' ? 'O servidor está ocupado. Tente de novo.' : err.message;
+                b.disabled = false;
+                b.textContent = 'Salvar novo PIN';
+            }
+        });
+    };
+    passo1();
 }
 function lerBase64(blob) {
     return new Promise((res, rej) => { const f = new FileReader(); f.onload = () => res(String(f.result).split(',')[1]); f.onerror = rej; f.readAsDataURL(blob); });
@@ -2006,6 +2066,8 @@ async function checarMomento() {
     try {
         const r = await apiGet({ acao: 'pesca' });
         novoMomento(r.momento, false);
+        if (mod('video') && (T.syncV = (T.syncV || 0) + 1) % 12 === 0)
+            TelaoVideo.sincronizar().catch(() => { });
         if ($('#faixaPesca'))
             $('#faixaPesca').hidden = !(r.aberta && r.restantes > 0);
     }
@@ -2194,10 +2256,12 @@ function pais() {
             <input id="pin" type="password" inputmode="numeric" autocomplete="off" required aria-describedby="pinErro">
             <span class="hint" id="pinErro" style="color:var(--erro);text-align:center" aria-live="polite"></span></div>
           <button>Entrar</button>
+          <button type="button" class="btn-txt" id="esqueciPin">Esqueci o PIN</button>
           <a class="btn btn-txt" href="#">Voltar ao álbum</a>
         </form>
       </div>`;
         $('#pin').focus();
+        $('#esqueciPin').addEventListener('click', esqueciPin);
         $('#formPin').addEventListener('submit', async (e) => {
             e.preventDefault();
             const v = $('#pin').value.trim(), btn = e.target.querySelector('button');
@@ -3391,10 +3455,29 @@ async function enviarVideoTelao(file) {
     if (bt)
         bt.disabled = true;
     if (st)
-        st.textContent = `Enviando ${mb(file.size)}… pode levar alguns minutos. Mantenha esta tela aberta.`;
+        st.textContent = `Preparando o envio de ${mb(file.size)}…`;
     try {
-        const dados = await lerBase64(file);
-        await apiPost({ acao: 'telao-video', token: sessionStorage.getItem('album-token'), nome: file.name || 'video.mp4', mime: file.type || 'video/mp4', dados });
+        const PARTE = 6 * 1048576, total = Math.max(1, Math.ceil(file.size / PARTE)), envio = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        for (let n = 0; n < total; n++) {
+            const dados = await lerBase64(file.slice(n * PARTE, (n + 1) * PARTE));
+            let ok = false, ultimo = null;
+            for (let k = 0; k < 4 && !ok; k++) {
+                if (st)
+                    st.textContent = `Enviando parte ${n + 1} de ${total} (${Math.round(n / total * 100)}%)${k ? ' · tentando de novo…' : ''} Mantenha esta tela aberta.`;
+                try {
+                    await apiPost({ acao: 'telao-video', token: sessionStorage.getItem('album-token'), nome: file.name || 'video.mp4', mime: file.type || 'video/mp4', envio, parte: n, total, dados });
+                    ok = true;
+                }
+                catch (e) {
+                    ultimo = e;
+                    if (!/ocupado|Failed to fetch|NetworkError|Load failed/i.test(e.message))
+                        throw e;
+                    await new Promise(r => setTimeout(r, 2000 * (k + 1)));
+                }
+            }
+            if (!ok)
+                throw ultimo;
+        }
         toast('Vídeo guardado na nuvem. Já pode tocar no telão.');
         if (st)
             st.textContent = '';
@@ -3402,7 +3485,7 @@ async function enviarVideoTelao(file) {
     }
     catch (e) {
         if (st)
-            st.textContent = '⚠ Não deu para enviar: ' + (/ocupado/i.test(e.message) ? 'o servidor está ocupado, tente de novo em instantes.' : e.message);
+            st.textContent = '⚠ Não deu para enviar: ' + (/ocupado|Failed to fetch|NetworkError|Load failed/i.test(e.message) ? 'a internet falhou ou o servidor está ocupado. Tente de novo; o envio recomeça do zero.' : e.message);
     }
     finally {
         if (bt)
@@ -3416,10 +3499,30 @@ document.addEventListener('change', e => { if (location.hash === '#pais' && e.ta
 } });
 const TelaoVideo = {
     info() { return apiGet({ acao: 'telao-video-info' }); },
+    // baixa as partes (até ~9 MB cada) e monta o arquivo; tenta cada parte 3 vezes
     async baixar() {
-        const r = await apiGet({ acao: 'telao-video' });
-        const bin = Uint8Array.from(atob(r.dados), c => c.charCodeAt(0));
-        return { t: r.t, file: new File([bin], r.nome || 'video.mp4', { type: r.mime || 'video/mp4' }) };
+        const partes = [];
+        let total = 1, meta = null;
+        for (let i = 0; i < total; i++) {
+            let r = null, erro = null;
+            for (let k = 0; k < 3 && !r; k++) {
+                try {
+                    r = await apiGet({ acao: 'telao-video', parte: i });
+                }
+                catch (e) {
+                    erro = e;
+                    await new Promise(ok => setTimeout(ok, 1500 * (k + 1)));
+                }
+            }
+            if (!r)
+                throw erro || new Error('falha ao baixar');
+            if (meta && r.t !== meta.t)
+                throw new Error('o vídeo foi trocado durante o download');
+            meta = r;
+            total = r.partes || 1;
+            partes.push(Uint8Array.from(atob(r.dados), c => c.charCodeAt(0)));
+        }
+        return { t: meta.t, file: new File(partes, meta.nome || 'video.mp4', { type: meta.mime || 'video/mp4' }) };
     },
     // garante no aparelho a cópia mais nova e devolve o arquivo (ou null se não há vídeo)
     async sincronizar() {
@@ -3593,7 +3696,7 @@ function passoHtml(n, r) {
     if (n === 4)
         return `<h1>Área dos pais</h1><p class="sub">Com o PIN, vocês ocultam fotos do telão, baixam tudo e controlam a festa.</p>
     ${campo('cPin', 'PIN (6 a 8 números)', `<input id="cPin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8" value="${v('pin')}">`, 'Guarde este número. Quem tiver o PIN entra na área dos pais.')}
-    ${campo('cEmail', 'E-mail para avisos', `<input id="cEmail" type="email" inputmode="email" autocomplete="email" placeholder="voce@exemplo.com" value="${v('contato')}">`, 'Avisamos antes do álbum sair do ar, com o link para baixar as fotos.')}`;
+    ${campo('cEmail', 'E-mail do organizador', `<input id="cEmail" type="email" inputmode="email" autocomplete="email" placeholder="voce@exemplo.com" value="${v('contato')}">`, 'Mandamos os links do álbum assim que ele for criado, e é por aqui que dá para redefinir o PIN se esquecer. Também avisamos antes do álbum sair do ar.')}`;
     const br = r.data ? new Date(r.data + 'T12:00:00').toLocaleDateString('pt-BR') : '–';
     return `<h1>${BRIEFING() ? 'Quase lá!' : 'Tudo certo?'}</h1><p class="sub">${BRIEFING() ? 'Confira os dados e conte o tema da festa. A gente monta e manda os links por e-mail.' : 'Veja a prévia antes de criar. Depois de criado, o link já pode ir para os convidados.'}</p>
     <div class="resumo">
@@ -3637,8 +3740,8 @@ function lerPasso(r) {
         r.contato = val('cEmail');
         if (r.pin.length < 6)
             return erroC('cPin', 'O PIN precisa ter de 6 a 8 números.');
-        if (BRIEFING() && !r.contato)
-            return erroC('cEmail', 'Coloque o e-mail: é por ele que mandamos os links do álbum.');
+        if (!r.contato)
+            return erroC('cEmail', 'Coloque o e-mail: é por ele que mandamos os links e que dá para redefinir o PIN.');
         if (r.contato && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(r.contato))
             return erroC('cEmail', 'Confira o e-mail. Ex.: voce@exemplo.com');
     }
