@@ -35,7 +35,7 @@ const MP = {
   PRIMEIRA_COBRANCA_DIAS: 20,   // cobrança da assinatura até 20 dias após a adesão = 1º período (já entregue na adesão)
   PLANOS: {
     'diy':           { nome: 'Álbum Faça Você Mesmo', valor: 39.90, degrau: 'diy', festas: 1 },
-    'feito':         { nome: 'Álbum Feito pra Você', valor: 319.15, briefing: true },
+    'feito':         { nome: 'Álbum Feito pra Você', valor: 119.90, briefing: true },
     'licenca':       { nome: 'Licença Profissional mensal', valor: 199.00, degrau: 'pro', festas: 4, planoMp: '1185667417654775aa692cb0336d3a8e' },
     'licenca-anual': { nome: 'Licença Profissional anual', valor: 1990.00, degrau: 'pro', festas: 48, planoMp: 'efa724186b7a46ee91d45b438353960c' },
     'adicional':     { nome: 'Festa adicional da Licença Profissional', valor: 39.90, degrau: 'pro', festas: 1 }

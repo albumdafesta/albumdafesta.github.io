@@ -14,7 +14,7 @@ Quem contrata é o **organizador** (o pai, a mãe ou o profissional de festa). Q
 
 - **Faça Você Mesmo:** álbum por QR code, fotos e vídeos curtos, telão ao vivo com o nome de quem enviou, música e vídeo da família no telão, tema neutro com nome e cores da festa e download em ZIP. Envio de fotos por 30 dias e acesso por 90 dias.
 
-- **Feito pra Você:** tudo do anterior, mais montagem feita por nós a partir de um formulário respondido depois do pagamento, tema personalizado e papelaria para imprimir. Envio por 90 dias e acesso por 365 dias.
+- **Feito pra Você:** tudo do anterior, mais montagem feita por nós a partir de um formulário respondido depois do pagamento, com tema personalizado na temática da festa. Não inclui recursos adicionais nem papelaria. Envio por 90 dias e acesso por 365 dias.
 
 - **Licença Profissional:** tudo do Feito pra Você, para vários eventos, com painel profissional e a marca do profissional no telão. Envio e acesso enquanto a assinatura estiver ativa.
 
