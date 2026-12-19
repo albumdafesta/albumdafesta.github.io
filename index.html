@@ -678,7 +678,7 @@ const imgTema = (k, peca) => { const p = PALETAS[k] || {}, t = p.tema || p.base 
 function opcoesTemaHtml(atual, attr) {
     return Object.entries(PALETAS).filter(([, p]) => !p.oculta).map(([k, p]) => {
         const grupo = p.variantes || [k], sel = grupo.includes(atual), uso = sel ? atual : k;
-        const corpo = p.variantes ? `<span class="miniTema" style="background:linear-gradient(${PALETAS[uso].agua1},${PALETAS[uso].agua2})"><img src="${imgTema(uso, 'principal')}" alt=""></span>` : heroBaloes(p);
+        const corpo = k === 'fundo-do-mar' ? `<span class="miniTema" style="background:linear-gradient(${p.agua1},${p.agua2})"><img src="${IMG.baleia}" alt=""></span>` : p.variantes ? `<span class="miniTema" style="background:linear-gradient(${PALETAS[uso].agua1},${PALETAS[uso].agua2})"><img src="${imgTema(uso, 'principal')}" alt=""></span>` : heroBaloes(p);
         const pontos = p.variantes ? `<div class="pontos" role="group" aria-label="Cores">${grupo.map(g => `<button type="button" class="ponto" ${attr}="${g}" aria-label="Cor ${grupo.indexOf(g) + 1}" aria-pressed="${atual === g}" style="background:${PALETAS[g].c[0]}"></button>`).join('')}</div>` : '';
         return `<div class="opWrap"><button type="button" class="opTema" ${attr}="${uso}" aria-pressed="${sel}">${corpo}${esc(p.nome)}</button>${pontos}</div>`;
     }).join('');
