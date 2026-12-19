@@ -630,7 +630,22 @@ const PALETAS = {
         nuvem: '#9FCBEA', linha: '#B97566', texto: '#3B342E', marinho: '#2A2622', suave: '#6B6157', agua1: '#EAF4FB', agua2: '#CFE5F4', agua3: '#9FCBEA', borda: '#E6DDD2', sombra: '42,38,34' },
     pastel: { nome: 'Sonho pastel', c: ['#C9B6E4', '#F5C2CF', '#F7DF96', '#B9D4F0', '#D3D6DD'], chao: '#F8F3EE', painel: '#B97566',
         textoPainel: '#FFFFFF', textoPainelSuave: '#FBEDE8', brilho: true, numero: '#B9D4F0', botao: '#6B4FA0', estrela: '#FFFFFF', lua: true,
-        nuvem: '#B9D4F0', linha: '#B97566', texto: '#3D3542', marinho: '#3A2F45', suave: '#6E6475', agua1: '#F1EBF8', agua2: '#E2D6F0', agua3: '#C9B6E4', borda: '#E8DFEA', sombra: '58,47,69' }
+        nuvem: '#B9D4F0', linha: '#B97566', texto: '#3D3542', marinho: '#3A2F45', suave: '#6E6475', agua1: '#F1EBF8', agua2: '#E2D6F0', agua3: '#C9B6E4', borda: '#E8DFEA', sombra: '58,47,69' },
+    'fundo-do-mar': { nome: 'Fundo do Mar', tema: 'fundo-do-mar', c: ["#6fb3dc", "#f6c443", "#1f8fa3", "#bfdff0", "#f07a4a"], chao: '#fbf8f1', painel: '#FFFFFF',
+        textoPainel: '#133f6b', textoPainelSuave: '#587895', brilho: false, numero: '#8ec6e4', botao: '#133f6b', estrela: '#f6c443', lua: false,
+        nuvem: '#bfdff0', linha: '#1f8fa3', texto: '#1b4470', marinho: '#133f6b', suave: '#587895', agua1: '#dcedf6', agua2: '#bfdff0', agua3: '#8ec6e4', borda: '#d7e7f0', sombra: '19,63,107' },
+    'safari': { nome: 'Safari', tema: 'safari', c: ["#D9822B", "#7A9E3C", "#E9B949", "#C4552D", "#8A6A3F"], chao: '#FBF4E4', painel: '#FFFFFF',
+        textoPainel: '#5B3A18', textoPainelSuave: '#8A6A3F', brilho: false, numero: '#D9822B', botao: '#8A4B12', estrela: '#E9B949', lua: false,
+        nuvem: '#EAD9B2', linha: '#8A6A3F', texto: '#4A3418', marinho: '#5B3A18', suave: '#7A6040', agua1: '#F6ECD2', agua2: '#EAD9B2', agua3: '#D9BE85', borda: '#E8DAB8', sombra: '91,58,24' },
+    'dinossauros': { nome: 'Dinossauros', tema: 'dinossauros', c: ["#5FA55A", "#F2A93B", "#3F7F4F", "#A8D08D", "#E4572E"], chao: '#F2F7EA', painel: '#FFFFFF',
+        textoPainel: '#1F4D2B', textoPainelSuave: '#4F7A58', brilho: false, numero: '#5FA55A', botao: '#2F6B3B', estrela: '#F2A93B', lua: false,
+        nuvem: '#CFE5BF', linha: '#3F7F4F', texto: '#24402B', marinho: '#1F4D2B', suave: '#4F7A58', agua1: '#E6F1DA', agua2: '#CFE5BF', agua3: '#A8D08D', borda: '#D6E6C8', sombra: '31,77,43' },
+    'unicornio': { nome: 'Unicórnio', tema: 'unicornio', c: ["#C9A7F0", "#F7A8D0", "#FFD36E", "#9ED8F5", "#A8E6CF"], chao: '#FCF4FA', painel: '#FFFFFF',
+        textoPainel: '#6A3FA0', textoPainelSuave: '#8A6AA8', brilho: false, numero: '#F7A8D0', botao: '#7A44B5', estrela: '#FFD36E', lua: false,
+        nuvem: '#EBDDF8', linha: '#C9A7F0', texto: '#4A2E6A', marinho: '#4B2A78', suave: '#7E6396', agua1: '#F5ECFB', agua2: '#EBDDF8', agua3: '#C9A7F0', borda: '#EADCF3', sombra: '75,42,120' },
+    'jardim-encantado': { nome: 'Jardim Encantado', tema: 'jardim-encantado', c: ["#E98FB0", "#8FBF73", "#F2C94C", "#B9A3E3", "#7FB7BE"], chao: '#F6F8EE', painel: '#FFFFFF',
+        textoPainel: '#3E5B34', textoPainelSuave: '#6A8460', brilho: false, numero: '#E98FB0', botao: '#4F7A3E', estrela: '#F2C94C', lua: false,
+        nuvem: '#DCE9C8', linha: '#8FBF73', texto: '#33472C', marinho: '#3E5B34', suave: '#5F7855', agua1: '#EBF2DC', agua2: '#DCE9C8', agua3: '#B7D49B', borda: '#DCE6CB', sombra: '62,91,52' }
 };
 const FESTA_PADRAO = { versao: 1, id: '', aniversariante: 'Aniversariante', idade: null, data: '', horario: '', local: '', tema: 'baloes', paleta: 'colorida',
     cores: null, personagem: '', boasVindas: 'Tire fotos e grave vídeos da festa e mande para o álbum. Eles aparecem no telão!',
@@ -838,11 +853,16 @@ function conversaPersonagem() {
     <button class="bicho thales" data-bicho="thales" aria-label="${esc(N())} — toque para falar"><span class="flutua" style="display:block;animation-duration:3.5s"><img class="personagem-foto" src="${esc(personagemSrc(300))}" alt=""></span></button>
     <div class="fala" id="fala" aria-live="polite">${esc(FESTA.boasVindas || Tema.falas[0])}</div></div>`;
 }
+// tema da festa: o do festa.json (personalizados) ou, nos temas base, o da paleta escolhida (PALETAS[x].tema); sem nenhum, o neutro (balões)
+const temaId = () => (FESTA.tema && FESTA.tema !== 'baloes') ? FESTA.tema : ((PALETAS[FESTA.paleta] || {}).tema || 'baloes');
+const scriptsTema = {};
+function carregarScriptTema(id) {
+    if (TEMAS[id] || !/^[a-z0-9-]+$/.test(id)) return Promise.resolve();
+    return scriptsTema[id] || (scriptsTema[id] = new Promise(res => { const s = document.createElement('script'); s.src = `temas/${id}/tema.js`; s.onload = res; s.onerror = res; document.head.appendChild(s); }));
+}
 async function carregarTema() {
-    const id = FESTA.tema || 'baloes';
-    if (!TEMAS[id] && /^[a-z0-9-]+$/.test(id)) {
-        await new Promise(res => { const s = document.createElement('script'); s.src = `temas/${id}/tema.js`; s.onload = res; s.onerror = res; document.head.appendChild(s); });
-    }
+    const id = temaId();
+    await carregarScriptTema(id);
     Tema = TEMAS[id] || TEMAS.baloes;
     document.documentElement.dataset.tema = TEMAS[id] ? id : 'baloes';
     Tema.aplicar();
@@ -1536,7 +1556,10 @@ function usarRascunho() {
     const r = rascunho();
     if (!FESTA._rascunho || FESTA.tema !== r.tema || FESTA.paleta !== r.paleta) {
         FESTA = Object.assign(Object.assign(Object.assign({}, FESTA_PADRAO), r), { _rascunho: true, envioAberto: true });
-        Tema = TEMAS[FESTA.tema] || TEMAS.baloes;
+        const idT = temaId();
+        if (!TEMAS[idT]) carregarScriptTema(idT).then(() => { if (TEMAS[idT] && EM_PREVIA()) { Tema = TEMAS[idT]; document.documentElement.dataset.tema = idT; Tema.aplicar(); render(); } });
+        Tema = TEMAS[idT] || TEMAS.baloes;
+        document.documentElement.dataset.tema = TEMAS[idT] ? idT : 'baloes';
         Tema.aplicar();
     }
     else
@@ -3646,7 +3669,10 @@ function criar() {
     document.body.className = 'sem-barra';
     const r = rascunho();
     FESTA = Object.assign(Object.assign(Object.assign({}, FESTA_PADRAO), r), { _rascunho: true, aniversariante: r.aniversariante || 'Aniversariante' });
-    Tema = TEMAS[FESTA.tema] || TEMAS.baloes;
+    const idT = temaId();
+    if (!TEMAS[idT]) carregarScriptTema(idT).then(() => { if (TEMAS[idT] && EM_CRIAR()) criar(); });
+    Tema = TEMAS[idT] || TEMAS.baloes;
+    document.documentElement.dataset.tema = TEMAS[idT] ? idT : 'baloes';
     Tema.aplicar();
     if (criada)
         return criarPronto();
@@ -3674,7 +3700,7 @@ function passoHtml(n, r) {
     const v = k => { var _a; return esc((_a = r[k]) !== null && _a !== void 0 ? _a : ''); };
     const abertura = BRIEFING() && n === 0 ? `<div class="aviso" style="margin:0 0 16px">Obrigado pela compra! Responda estes passos e a gente monta o álbum da festa para vocês.</div>` : '';
     if (n === 0)
-        return abertura + `<h1>${BRIEFING() ? 'Cores da festa' : 'Escolha o visual'}</h1><p class="sub">As cores aparecem no celular dos convidados, no telão e no QR das mesas. Dá para trocar depois.</p>
+        return abertura + `<h1>${BRIEFING() ? 'Cores da festa' : 'Escolha o tema'}</h1><p class="sub">As cores e os efeitos aparecem no celular dos convidados, no telão e no QR das mesas. Dá para trocar depois.</p>
     <div class="opcoesTema" role="group" aria-label="Paleta">${Object.entries(PALETAS).map(([k, p]) => `<button type="button" class="opTema" data-paleta="${k}" aria-pressed="${r.paleta === k}">${heroBaloes(p)}${esc(p.nome)}</button>`).join('')}</div>`;
     if (n === 1)
         return `<h1>Quem faz aniversário?</h1><p class="sub">O nome aparece grande no topo do álbum e no telão.</p>
