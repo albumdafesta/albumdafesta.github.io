@@ -1,7 +1,7 @@
 /* Tema base "unicornio": ilustrações próprias (temas/unicornio/img, com variantes de cor em azul/ e alt/), mesma estrutura do Fundo do Mar.
    A estrutura vem de criarTemaIlustrado (index.html). Só carrega quando a festa usa uma paleta deste tema. Sem personagens de terceiros. */
 criarTemaIlustrado('unicornio', {
-  mascote: 'Unicórnio', icone: 'Estrela', bicho1: 'Bichinho', bicho2: 'Bichinho',
+  brilho: 'estrela', mascote: 'Unicórnio', icone: 'Estrela', bicho1: 'Bichinho', bicho2: 'Bichinho',
   falas: ["Oi! Tira uma foto da festa pra mim?", "Que festa mágica! Que bom que você veio!", "Tira uma foto com o bolo!", "Faz uma careta e tira foto!", "Obrigado por vir na minha festa!"],
   momentos: {
     boasvindas: { botao: 'Boas-vindas', frase: 'Oi, gente! Bem-vindos à minha festa mágica!', audios: [] },

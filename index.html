@@ -86,6 +86,12 @@
   /* bichinhos que reagem ao toque */
   .bicho { background:none; border:0; padding:0; min-height:0; border-radius:0; position:absolute; cursor:pointer; z-index:3; }
   .bicho img { display:block; width:100%; pointer-events:none; filter:drop-shadow(0 6px 8px rgba(var(--sombra), .15)); }
+  .sobe { position:absolute; inset:0; overflow:hidden; pointer-events:none; }
+  .sobe span, .brilho-fx { position:absolute; bottom:-30px; animation:subir linear infinite; }
+  .brilho-fx { bottom:auto; animation:none; pointer-events:none; z-index:60; }
+  .f-estrela { clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%); }
+  .f-petala { border-radius:80% 0 80% 0; }
+  .f-folha { border-radius:0 80% 0 80%; }
   .flutua { animation:flutua 4.5s ease-in-out infinite alternate; }
   @keyframes flutua { from { translate:0 -5px; rotate:-2deg; } to { translate:0 6px; rotate:2deg; } }
   .nada { animation:nada 2.4s ease-in-out infinite; }
@@ -828,8 +834,19 @@ function criarTemaIlustrado(id, cfg) {
     const grupo = n => { if (Fx.calmo) return; const dir = Math.random() > .5, y0 = innerHeight * sorteio(.3, .6);
         for (let i = 0; i < n; i++) setTimeout(() => Fx.peixe({ y: y0 + sorteio(-60, 60), paraDireita: dir, src: I('bicho' + (1 + (i % 4))), tam: sorteio(52, 80), dur: sorteio(3200, 4400) }), i * 260); };
     const passeio = y => { if (!Fx.calmo) Fx.peixe({ y, paraDireita: Math.random() > .5, src: I('passeio'), tam: Math.min(190, innerWidth * .32), dur: 16000 }); };
+    const formaF = 'f-' + cfg.brilho;
+    const sobe = n => { const c = pal().c; let h = '<div class="sobe" aria-hidden="true">';
+        for (let i = 0; i < n; i++) { const t = 8 + Math.random() * 14; h += `<span class="${formaF}" style="width:${t}px;height:${t}px;left:${Math.random() * 100}%;background:${c[i % c.length]};opacity:.7;animation-duration:${14 + Math.random() * 14}s;animation-delay:${-Math.random() * 26}s"></span>`; }
+        return h + '</div>'; };
+    const rajada = (x, y, n = 6, forca = 1) => { if (Fx.calmo) return; const c = pal().c, fx = Fx.camada();
+        for (let i = 0; i < n + 3; i++) { const t = sorteio(9, 22), e = document.createElement('span'); e.className = 'brilho-fx ' + formaF;
+            e.style.cssText = `width:${t}px;height:${t}px;left:${x - t / 2}px;top:${y - t / 2}px;background:${c[i % c.length]}`; fx.appendChild(e);
+            const dx = sorteio(-70, 70) * forca, dy = -sorteio(80, 220) * forca;
+            e.animate([{ transform: 'translate(0,0) scale(.3) rotate(0)', opacity: 0 }, { transform: `translate(${dx * .4}px,${dy * .3}px) scale(1) rotate(60deg)`, opacity: 1, offset: .2 }, { transform: `translate(${dx}px,${dy}px) scale(1.1) rotate(240deg)`, opacity: 0 }], { duration: sorteio(900, 1700), easing: 'cubic-bezier(.2,.7,.4,1)' }).onfinish = () => e.remove(); } };
+    const abraco = () => { const m = $('[data-bicho=balao]'); if (!m) return; Fx.reagir(m, 'pulo', 700); const r = m.getBoundingClientRect(); rajada(r.left + r.width / 2, r.top + r.height * .3, 8, 1.2); };
     TEMAS[id] = {
         classeTelao: '',
+        rajada,
         get paleta() { return pal(); },
         aplicar() { aplicarVars(pal()); },
         fundo(grande = false) {
@@ -837,6 +854,7 @@ function criarTemaIlustrado(id, cfg) {
             return `<div class="oceano" aria-hidden="true">
               ${aquarela(p.agua2, 'left:-90px;top:-70px;width:280px')}${aquarela(p.agua1, 'right:-110px;top:-50px;width:300px', 1)}
               ${aquarela(p.agua1, 'right:-140px;top:44%;width:260px', 2)}${aquarela(p.agua2, 'left:-130px;top:60%;width:280px', 1)}
+              ${sobe(grande ? 16 : 9)}
               ${folha('alto1', `left:-22px;bottom:${base};height:${alto(170)}`, 'animation-duration:5.5s')}
               ${folha('alto2', `left:40px;bottom:${base};height:${alto(120)}`, 'animation-delay:-2s')}
               ${folha('baixo', `left:${grande ? '7vw' : '84px'};bottom:${base};height:${alto(70)}`, 'animation-duration:7s')}
@@ -865,10 +883,10 @@ function criarTemaIlustrado(id, cfg) {
         vazioIcone() { return `<button class="bicho" data-bicho="estrela" aria-label="${cfg.icone}" style="position:relative;display:block;margin:0 auto 8px;width:70px"><span style="display:block"><img src="${I('icone')}" alt=""></span></button>`; },
         toque(x, y, n) { Fx.confete(x, y, 8); if (n % 4 === 0) Fx.peixe({ y: y - 20, x0: x - 25, paraDireita: x < innerWidth / 2, src: I('bicho' + (1 + (n % 4))), tam: 56, dur: 2400 }); },
         festa() { Fx.vibrar([12, 40, 12]); grupo(5); const b = $('.acao .btn'); if (b) { const r = b.getBoundingClientRect(); Fx.confete(r.left + r.width / 2, r.top, 22, 1.4); } Fx.reagir($('[data-bicho=balao]'), 'pulo', 700); },
-        novaFoto() { grupo(4); Fx.confete(innerWidth / 2, innerHeight * .2, 24, 1.5); },
+        novaFoto() { grupo(4); setTimeout(abraco, 400); Fx.confete(innerWidth / 2, innerHeight * .2, 24, 1.5); },
         ambiente(grande) {
-            if (grande) return [setInterval(() => passeio(innerHeight * sorteio(.55, .8)), 32000), setInterval(() => Math.random() > .4 && grupo(4), 21000), setTimeout(() => passeio(innerHeight * .7), 3000)];
-            return [setInterval(() => !document.hidden && passeio(innerHeight * sorteio(.35, .7)), 28000), setTimeout(() => passeio(innerHeight * .55), 4500)];
+            if (grande) return [setInterval(abraco, 16000), setInterval(() => passeio(innerHeight * sorteio(.55, .8)), 32000), setInterval(() => Math.random() > .4 && grupo(4), 21000), setTimeout(() => passeio(innerHeight * .7), 3000)];
+            return [setInterval(() => !document.hidden && abraco(), 14000), setInterval(() => !document.hidden && passeio(innerHeight * sorteio(.35, .7)), 28000), setTimeout(() => passeio(innerHeight * .55), 4500)];
         },
         falas: cfg.falas,
         momentos: cfg.momentos
@@ -979,6 +997,8 @@ const Fx = {
     bolhas(x, y, n = 6, forca = 1) {
         if (this.calmo)
             return;
+        if (Tema && Tema.rajada)
+            return Tema.rajada(x, y, n, forca);
         const fx = this.camada();
         for (let i = 0; i < n; i++) {
             const b = document.createElement('span');
