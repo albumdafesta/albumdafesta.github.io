@@ -125,6 +125,13 @@
   .topo .baleia { width:104px; right:-16px; top:calc(env(safe-area-inset-top) + 2px); }
   .topo .peixeA { width:60px; left:10px; top:calc(env(safe-area-inset-top) + 20px); }
   .topo .peixeB { width:38px; right:30px; top:calc(env(safe-area-inset-top) + 200px); }
+  .topo .mascote { width:104px; right:-24px; top:calc(env(safe-area-inset-top) + 4px); }
+  .opWrap { display:flex; flex-direction:column; gap:8px; align-items:stretch; }
+  .opTema .miniTema { width:100%; aspect-ratio:390/300; border-radius:14px; display:grid; place-items:center; overflow:hidden; }
+  .opTema .miniTema img { width:88%; height:auto; }
+  .pontos { display:flex; gap:10px; justify-content:center; }
+  .ponto { width:34px; height:34px; min-height:0; padding:0; border-radius:50%; border:3px solid #fff; box-shadow:0 0 0 2px var(--borda); }
+  .ponto[aria-pressed=true] { box-shadow:0 0 0 3px var(--botao); }
   .conversa { display:flex; align-items:flex-end; gap:6px; max-width:420px; margin:18px auto 0; text-align:left; position:relative; }
   .conversa .thales { position:relative; width:96px; flex:none; }
   .fala { position:relative; flex:1; background:#fff; border:2px solid var(--agua2); border-radius:22px 22px 22px 6px; padding:12px 16px;
@@ -647,6 +654,35 @@ const PALETAS = {
         textoPainel: '#3E5B34', textoPainelSuave: '#6A8460', brilho: false, numero: '#E98FB0', botao: '#4F7A3E', estrela: '#F2C94C', lua: false,
         nuvem: '#DCE9C8', linha: '#8FBF73', texto: '#33472C', marinho: '#3E5B34', suave: '#5F7855', agua1: '#EBF2DC', agua2: '#DCE9C8', agua3: '#B7D49B', borda: '#DCE6CB', sombra: '62,91,52' }
 };
+
+/* variantes de cor dos temas base: mesmas ilustrações recoloridas (temas/<id>/img/azul|alt) e paleta derivada por troca de matiz.
+   Aparecem só como bolinhas de cor no seletor, sem rótulo. */
+function hexHsl(h) { const n = parseInt(h.slice(1), 16), r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn; let hh = 0, ss = 0;
+    if (d) { ss = d / (1 - Math.abs(2 * l - 1)); hh = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; hh *= 60; } return [hh, ss, l]; }
+function hslHex(h, s, l) { const f = n => { const k = (n + h / 30) % 12, a = s * Math.min(l, 1 - l); return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); }; return '#' + f(0) + f(8) + f(4); }
+function trocaMatiz(cor, regras) { if (!/^#[0-9a-f]{6}$/i.test(cor)) return cor; const [h, s, l] = hexHsl(cor); if (s < .15) return cor;
+    for (const [lo, hi, alvo] of regras) if (h >= lo && h <= hi) return hslHex(alvo, s, l); return cor; }
+function derivar(chave, variante, regras, ordem) {
+    const b = PALETAS[chave], p = Object.assign({}, b);
+    for (const k of Object.keys(b)) { if (Array.isArray(b[k])) p[k] = b[k].map(x => trocaMatiz(x, regras)); else if (typeof b[k] === 'string' && b[k][0] === '#') p[k] = trocaMatiz(b[k], regras); }
+    delete p.variantes; p.oculta = true; p.base = chave; p.variante = variante; PALETAS[chave + '-' + variante] = p;
+    (b.variantes = b.variantes || ['']).push(chave + '-' + variante);
+}
+[['safari', [[0, 55, 195]], [[0, 55, 346]]],
+ ['dinossauros', [[70, 160, 200]], [[70, 160, 285]]],
+ ['unicornio', [[290, 360, 200], [0, 15, 200], [255, 289, 228]], [[290, 360, 12], [0, 15, 12], [255, 289, 335], [190, 235, 270]]],
+ ['jardim-encantado', [[315, 360, 208], [0, 15, 208], [250, 300, 238]], [[315, 360, 14], [0, 15, 14], [250, 300, 175]]]
+].forEach(([k, a, b]) => { PALETAS[k].variantes = [k]; derivar(k, 'azul', a); derivar(k, 'alt', b); });
+const imgTema = (k, peca) => { const p = PALETAS[k] || {}, t = p.tema || p.base && PALETAS[p.base].tema; return `temas/${t}/img/${p.variante ? p.variante + '/' : ''}${peca}.webp`; };
+function opcoesTemaHtml(atual, attr) {
+    return Object.entries(PALETAS).filter(([, p]) => !p.oculta).map(([k, p]) => {
+        const grupo = p.variantes || [k], sel = grupo.includes(atual), uso = sel ? atual : k;
+        const corpo = p.variantes ? `<span class="miniTema" style="background:linear-gradient(${PALETAS[uso].agua1},${PALETAS[uso].agua2})"><img src="${imgTema(uso, 'principal')}" alt=""></span>` : heroBaloes(p);
+        const pontos = p.variantes ? `<div class="pontos" role="group" aria-label="Cores">${grupo.map(g => `<button type="button" class="ponto" ${attr}="${g}" aria-label="Cor ${grupo.indexOf(g) + 1}" aria-pressed="${atual === g}" style="background:${PALETAS[g].c[0]}"></button>`).join('')}</div>` : '';
+        return `<div class="opWrap"><button type="button" class="opTema" ${attr}="${uso}" aria-pressed="${sel}">${corpo}${esc(p.nome)}</button>${pontos}</div>`;
+    }).join('');
+}
 const FESTA_PADRAO = { versao: 1, id: '', aniversariante: 'Aniversariante', idade: null, data: '', horario: '', local: '', tema: 'baloes', paleta: 'colorida',
     cores: null, personagem: '', boasVindas: 'Tire fotos e grave vídeos da festa e mande para o álbum. Eles aparecem no telão!',
     modulos: { album: true, telao: true, videos: true, video: true, playlist: true, pescaria: false }, baus: 30, assinatura: true, envioAberto: true, status: 'ativa' };
@@ -777,6 +813,67 @@ function fundoOceano(grande = false) {
   </div>`;
 }
 const baleiaBotao = (cls, label = 'Baleia') => `<button class="bicho ${cls}" data-bicho="baleia" aria-label="${label}"><span class="flutua" style="display:block"><img src="${IMG.baleia}" alt=""></span><span class="jato"><i></i><i></i><i></i><i></i><i></i></span></button>`;
+/* tema base ilustrado: mesma estrutura do Fundo do Mar, com as ilustrações de temas/<tema>/img (e das variantes de cor). */
+const ONDA = `<svg class="ondinha" viewBox="0 0 180 18" aria-hidden="true"><path d="M4 11 Q 19 2 34 11 T 64 11 T 94 11 T 124 11 T 154 11 T 176 9" fill="none" style="stroke:var(--agua3)" stroke-width="4" stroke-linecap="round"/></svg>`;
+function criarTemaIlustrado(id, cfg) {
+    const pal = () => PALETAS[FESTA.paleta] && (PALETAS[FESTA.paleta].tema === id || PALETAS[FESTA.paleta].base === id) ? PALETAS[FESTA.paleta] : PALETAS[id];
+    const chave = () => PALETAS[FESTA.paleta] && (PALETAS[FESTA.paleta].tema === id || PALETAS[FESTA.paleta].base === id) ? FESTA.paleta : id;
+    const I = peca => imgTema(chave(), peca);
+    const bicho = (cls, tipo, peca, rotulo, atraso = 0) => `<button class="bicho ${cls}" data-bicho="${tipo}" aria-label="${rotulo}"><span class="nada" style="display:block;animation-delay:${-atraso}s"><img src="${I(peca)}" alt=""></span></button>`;
+    const mascote = cls => `<button class="bicho ${cls}" data-bicho="balao" aria-label="${cfg.mascote}"><span class="flutua" style="display:block"><img src="${I('principal')}" alt=""></span></button>`;
+    const titulo = () => `<div class="ola">Bem-vindo ao álbum ${/a$/i.test(N()) ? 'da' : 'do'}</div>
+      <h1>${esc(N())}<button class="bicho estrela" data-bicho="estrela" aria-label="${cfg.icone}"><span style="display:block"><img src="${I('icone')}" alt=""></span></button></h1>
+      ${ONDA}${FESTA.idade ? `<div class="pincel">${esc(plural(+FESTA.idade, 'ano', 'anos'))}</div>` : ''}`;
+    const folha = (peca, estilo, anim = '') => `<img class="alga" src="${I(peca)}" alt="" style="${estilo};${anim}">`;
+    const grupo = n => { if (Fx.calmo) return; const dir = Math.random() > .5, y0 = innerHeight * sorteio(.3, .6);
+        for (let i = 0; i < n; i++) setTimeout(() => Fx.peixe({ y: y0 + sorteio(-60, 60), paraDireita: dir, src: I('bicho' + (1 + (i % 4))), tam: sorteio(52, 80), dur: sorteio(3200, 4400) }), i * 260); };
+    const passeio = y => { if (!Fx.calmo) Fx.peixe({ y, paraDireita: Math.random() > .5, src: I('passeio'), tam: Math.min(190, innerWidth * .32), dur: 16000 }); };
+    TEMAS[id] = {
+        classeTelao: '',
+        get paleta() { return pal(); },
+        aplicar() { aplicarVars(pal()); },
+        fundo(grande = false) {
+            const p = pal(), alto = v => grande ? (v / 8.4).toFixed(1) + 'vh' : v + 'px', base = grande ? '0' : 'calc(env(safe-area-inset-bottom) + 70px)';
+            return `<div class="oceano" aria-hidden="true">
+              ${aquarela(p.agua2, 'left:-90px;top:-70px;width:280px')}${aquarela(p.agua1, 'right:-110px;top:-50px;width:300px', 1)}
+              ${aquarela(p.agua1, 'right:-140px;top:44%;width:260px', 2)}${aquarela(p.agua2, 'left:-130px;top:60%;width:280px', 1)}
+              ${folha('alto1', `left:-22px;bottom:${base};height:${alto(170)}`, 'animation-duration:5.5s')}
+              ${folha('alto2', `left:40px;bottom:${base};height:${alto(120)}`, 'animation-delay:-2s')}
+              ${folha('baixo', `left:${grande ? '7vw' : '84px'};bottom:${base};height:${alto(70)}`, 'animation-duration:7s')}
+              ${folha('alto2', `right:-14px;bottom:${base};height:${alto(176)};scale:-1 1`, 'animation-delay:-1s')}
+              ${folha('alto1', `right:46px;bottom:${base};height:${alto(110)}`, 'animation-duration:6.5s;animation-delay:-3s')}
+            </div>`;
+        },
+        cabecalho() {
+            return `<header class="topo">${bicho('peixeA', 'peixe', 'bicho1', cfg.bicho1, 0)}${mascote('mascote')}${bicho('peixeB', 'peixe', 'bicho2', cfg.bicho2, 1)}${titulo()}
+              ${FESTA.personagem ? conversaPersonagem() : FESTA.boasVindas ? `<p class="boasvindas" style="max-width:340px;margin:12px auto 0;color:var(--suave)">${esc(FESTA.boasVindas)}</p>` : ''}</header>`;
+        },
+        telao() { return `<div class="titulo"><div class="ola">Álbum de fotos ${/a$/i.test(N()) ? 'da' : 'do'}</div><h1>${esc(N())}</h1><div class="pincel">${esc(quandoTxt() || 'Mande sua foto!')}</div></div>${mascote('baleiaTl')}`; },
+        cartao() {
+            const p = pal();
+            return `${aquarela(p.agua2, 'left:-80px;top:-60px;width:240px')}${aquarela(p.agua1, 'right:-90px;top:-40px;width:250px', 1)}
+              <img class="decor" src="${I('principal')}" alt="" style="right:6px;top:10px;width:96px">
+              <img class="decor" src="${I('bicho1')}" alt="" style="left:14px;top:14px;width:50px">
+              <img class="decor" src="${I('alto1')}" alt="" style="left:-10px;bottom:0;height:150px">
+              <img class="decor" src="${I('baixo')}" alt="" style="left:58px;bottom:0;height:64px">
+              <img class="decor" src="${I('alto2')}" alt="" style="right:-6px;bottom:0;height:160px">
+              <img class="decor" src="${I('icone')}" alt="" style="right:58px;bottom:12px;width:46px">
+              <div class="ola">Álbum de fotos ${/a$/i.test(N()) ? 'da' : 'do'}</div><h2>${esc(N())}</h2>${ONDA}
+              ${FESTA.idade ? `<div class="pincel">${esc(plural(+FESTA.idade, 'ano', 'anos'))}</div>` : ''}`;
+        },
+        login() { return `<img src="${I('principal')}" alt="" style="width:150px;display:block;margin:0 auto">`; },
+        vazioIcone() { return `<button class="bicho" data-bicho="estrela" aria-label="${cfg.icone}" style="position:relative;display:block;margin:0 auto 8px;width:70px"><span style="display:block"><img src="${I('icone')}" alt=""></span></button>`; },
+        toque(x, y, n) { Fx.confete(x, y, 8); if (n % 4 === 0) Fx.peixe({ y: y - 20, x0: x - 25, paraDireita: x < innerWidth / 2, src: I('bicho' + (1 + (n % 4))), tam: 56, dur: 2400 }); },
+        festa() { Fx.vibrar([12, 40, 12]); grupo(5); const b = $('.acao .btn'); if (b) { const r = b.getBoundingClientRect(); Fx.confete(r.left + r.width / 2, r.top, 22, 1.4); } Fx.reagir($('[data-bicho=balao]'), 'pulo', 700); },
+        novaFoto() { grupo(4); Fx.confete(innerWidth / 2, innerHeight * .2, 24, 1.5); },
+        ambiente(grande) {
+            if (grande) return [setInterval(() => passeio(innerHeight * sorteio(.55, .8)), 32000), setInterval(() => Math.random() > .4 && grupo(4), 21000), setTimeout(() => passeio(innerHeight * .7), 3000)];
+            return [setInterval(() => !document.hidden && passeio(innerHeight * sorteio(.35, .7)), 28000), setTimeout(() => passeio(innerHeight * .55), 4500)];
+        },
+        falas: cfg.falas,
+        momentos: cfg.momentos
+    };
+}
 /* ---------- temas ----------
    "baloes" é o tema neutro que vem na versão padrão (paletas Festa colorida e Sonho pastel).
    Temas personalizados ficam em temas/<id>/tema.js (com as imagens na mesma pasta) e só carregam quando a festa usa. */
@@ -2383,7 +2480,7 @@ function pais() {
       </form>
       ${(FESTA.tema || 'baloes') === 'baloes' ? `<div class="group-title"><span>Visual da festa</span></div>
       <div class="card"><p style="margin:0 0 10px;color:var(--suave);font-size:14px">Muda as cores no celular dos convidados e no telão (em até 15 segundos).</p>
-        <div class="opcoesTema">${Object.entries(PALETAS).map(([k, p]) => `<button type="button" class="opTema" data-paleta-pais="${k}" aria-pressed="${FESTA.paleta === k}">${heroBaloes(p)}${esc(p.nome)}</button>`).join('')}</div></div>` : ''}
+        <div class="opcoesTema">${opcoesTemaHtml(FESTA.paleta, 'data-paleta-pais')}</div></div>` : ''}
       <div class="group-title"><span>Missões dos convidados</span></div>
       <div class="card"><div class="field"><label for="missoesTxt">Uma missão por linha (até 12)</label>
         <textarea id="missoesTxt" rows="8" maxlength="900" style="font-size:16px">${esc(missoes().join('\n'))}</textarea>
@@ -3701,7 +3798,7 @@ function passoHtml(n, r) {
     const abertura = BRIEFING() && n === 0 ? `<div class="aviso" style="margin:0 0 16px">Obrigado pela compra! Responda estes passos e a gente monta o álbum da festa para vocês.</div>` : '';
     if (n === 0)
         return abertura + `<h1>${BRIEFING() ? 'Cores da festa' : 'Escolha o tema'}</h1><p class="sub">As cores e os efeitos aparecem no celular dos convidados, no telão e no QR das mesas. Dá para trocar depois.</p>
-    <div class="opcoesTema" role="group" aria-label="Paleta">${Object.entries(PALETAS).map(([k, p]) => `<button type="button" class="opTema" data-paleta="${k}" aria-pressed="${r.paleta === k}">${heroBaloes(p)}${esc(p.nome)}</button>`).join('')}</div>`;
+    <div class="opcoesTema" role="group" aria-label="Paleta">${opcoesTemaHtml(r.paleta, 'data-paleta')}</div>`;
     if (n === 1)
         return `<h1>Quem faz aniversário?</h1><p class="sub">O nome aparece grande no topo do álbum e no telão.</p>
     ${campo('cNome', 'Nome', `<input id="cNome" maxlength="30" autocomplete="off" placeholder="Ex.: Lia" value="${esc(r.aniversariante || '')}">`)}
