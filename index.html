@@ -145,8 +145,8 @@
   .topo.ilustrado .peixeA.ilus { top:calc(env(safe-area-inset-top) + 114px); }
   .topo.ilustrado .peixeB.ilus { top:calc(env(safe-area-inset-top) + 246px); }
   .opWrap { display:flex; flex-direction:column; gap:8px; align-items:stretch; }
-  .opTema .miniTema { width:100%; aspect-ratio:390/300; border-radius:14px; display:grid; place-items:center; overflow:hidden; }
-  .opTema .miniTema img { width:88%; height:auto; }
+  .opTema .miniTema { position:relative; width:100%; aspect-ratio:4/3; border-radius:14px; display:grid; place-items:center; overflow:hidden; }
+  .opTema .miniTema img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; padding:5%; box-sizing:border-box; }
   .pontos { display:flex; gap:10px; justify-content:center; }
   .ponto { width:34px; height:34px; min-height:0; padding:0; border-radius:50%; border:3px solid #fff; box-shadow:0 0 0 2px var(--borda); }
   .ponto[aria-pressed=true] { box-shadow:0 0 0 3px var(--botao); }
@@ -680,13 +680,13 @@ const PALETAS = {
     'futebol': { nome: 'Futebol', tema: 'futebol', c: ["#3E9B4F", "#F4C542", "#2F6FBF", "#FBF3DF", "#1F5F36"], chao: '#F1F8EC', painel: '#FFFFFF',
         textoPainel: '#1F5F36', textoPainelSuave: '#4F8561', brilho: false, numero: '#3E9B4F', botao: '#25743B', estrela: '#F4C542', lua: false,
         nuvem: '#D2E8C4', linha: '#3E9B4F', texto: '#1F4D2E', marinho: '#1F5F36', suave: '#55805F', agua1: '#E4F2D9', agua2: '#D2E8C4', agua3: '#9CCB86', borda: '#D5E7C8', sombra: '31,95,54' },
-    'ursinho-baloneiro': { nome: 'Ursinho Baloneiro', tema: 'ursinho-baloneiro', c: ["#D9946A", "#E6B450", "#9DB8D6", "#9DBE97", "#B88457"], chao: '#FBF5EA', painel: '#FFFFFF',
+    'ursinho-baloneiro': { nome: 'Ursinho Baloneiro', tema: 'ursinho-baloneiro', c: ["#D98763", "#E6B450", "#9DB8D6", "#9DBE97", "#B88457"], chao: '#FBF5EA', painel: '#FFFFFF',
         textoPainel: '#6A4529', textoPainelSuave: '#9A7456', brilho: false, numero: '#D9946A', botao: '#8A5A35', estrela: '#E6B450', lua: false,
         nuvem: '#EEE0C8', linha: '#B88457', texto: '#563820', marinho: '#6A4529', suave: '#8A7058', agua1: '#F6ECD8', agua2: '#EEE0C8', agua3: '#DCC49A', borda: '#EADCC2', sombra: '106,69,41' },
     'fazendinha': { nome: 'Fazendinha', tema: 'fazendinha', c: ["#C9473A", "#F0B93C", "#6FAE55", "#8FC5E8", "#8A5A35"], chao: '#FBF6E6', painel: '#FFFFFF',
         textoPainel: '#6B3B24', textoPainelSuave: '#9A6A4A', brilho: false, numero: '#C9473A', botao: '#9A3A28', estrela: '#F0B93C', lua: false,
         nuvem: '#E5EBC8', linha: '#6FAE55', texto: '#4A2E1C', marinho: '#6B3B24', suave: '#7E6248', agua1: '#F3F1D6', agua2: '#E5EBC8', agua3: '#B4D191', borda: '#E6E4C2', sombra: '107,59,36' },
-    'piratas': { nome: 'Piratas', tema: 'piratas', c: ["#1F6F8B", "#D9473A", "#F0B93C", "#2FA59A", "#8A5A35"], chao: '#F7F1E1', painel: '#FFFFFF',
+    'piratas': { nome: 'Piratas', tema: 'piratas', c: ["#D9473A", "#1F6F8B", "#F0B93C", "#2FA59A", "#8A5A35"], chao: '#F7F1E1', painel: '#FFFFFF',
         textoPainel: '#14455A', textoPainelSuave: '#4F7A88', brilho: false, numero: '#D9473A', botao: '#14566E', estrela: '#F0B93C', lua: false,
         nuvem: '#D6E8EA', linha: '#1F6F8B', texto: '#12404F', marinho: '#14455A', suave: '#587F8A', agua1: '#E4F1F1', agua2: '#D6E8EA', agua3: '#9ACDD0', borda: '#D4E6E3', sombra: '20,69,90' }
 };
