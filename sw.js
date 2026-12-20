@@ -1,21 +1,10 @@
-const CACHE = 'album-festa-v15';
-const ARQUIVOS = ['./', './index.html', './manifest.webmanifest', './icone-192.png', './icone-512.png',
-  './temas/baloes/nuvem.png', './temas/baloes/nuvem-lua-traco.png'];
-self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS)));
-  self.skipWaiting();
-});
+// Service worker antigo do app (escopo da raiz). O app agora vive em /app/ com o próprio service worker.
+// Este arquivo só existe para os aparelhos que ainda têm o antigo: ele se remove e limpa o cache.
+self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))));
-  self.clients.claim();
-});
-// rede primeiro; sem internet, usa a cópia guardada (temas e módulos entram no cache na primeira vez que carregam)
-self.addEventListener('fetch', e => {
-  const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.origin !== location.origin) return;
-  e.respondWith(
-    fetch(e.request)
-      .then(r => { const copia = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copia)); return r; })
-      .catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match('./index.html')))
-  );
+  e.waitUntil((async () => {
+    try { for (const k of await caches.keys()) await caches.delete(k); } catch (x) {}
+    try { await self.registration.unregister(); } catch (x) {}
+    try { for (const c of await self.clients.matchAll({ type: 'window' })) c.navigate(c.url); } catch (x) {}
+  })());
 });
