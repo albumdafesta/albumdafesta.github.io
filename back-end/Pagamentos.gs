@@ -30,7 +30,7 @@
 
 const MP = {
   API: 'https://api.mercadopago.com',
-  SITE: 'https://albumdafesta.github.io/',
+  SITE: 'https://albumdafesta.app/',
   DESCRITOR: 'ALBUMDAFESTA',
   PRIMEIRA_COBRANCA_DIAS: 20,   // cobrança da assinatura até 20 dias após a adesão = 1º período (já entregue na adesão)
   PLANOS: {
