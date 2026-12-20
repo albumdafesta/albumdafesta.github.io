@@ -868,17 +868,18 @@ function criarTemaIlustrado(id, cfg) {
       ${ONDA}${FESTA.idade ? `<div class="pincel">${esc(plural(+FESTA.idade, 'ano', 'anos'))}</div>` : ''}`;
     const folha = (peca, estilo, anim = '') => `<img class="alga" src="${I(peca)}" alt="" style="${estilo};${anim}">`;
     // travessia com movimento de terra (pulinhos) ou de ar (ondulação suave), em vez da natação do Fundo do Mar
-    const cruzar = ({ src, tam, dur, paraDireita, grande }) => { if (Fx.calmo) return; const fx = Fx.camada(), W = innerWidth, h = tam * .66;
+    const cruzar = ({ src, tam, dur, paraDireita, grande, rasteja }) => { if (Fx.calmo) return; const fx = Fx.camada(), W = innerWidth, h = tam * .66;
         const chao = innerHeight - (grande ? 34 : 96) - h, voa = cfg.movimento === 'voo';
         const img = document.createElement('img'); img.src = src; img.className = 'peixe-fx'; img.alt = ''; img.style.width = tam + 'px'; fx.appendChild(img);
         const de = paraDireita ? -tam - 20 : W + 20, ate = paraDireita ? W + 40 : -tam - 40, v = paraDireita ? 1 : -1, passos = Math.max(6, Math.round(dur / 450)), q = [];
         for (let k = 0; k <= passos * 4; k++) { const t = k / (passos * 4), x = de + (ate - de) * t;
+            if (rasteja) { const o = Math.sin(t * Math.PI * 2 * 7); q.push({ transform: `translate(${x}px, ${chao + h * .04}px) scale(${v * (1 + o * .05)}, ${1 - o * .05})` }); continue; }
             const y = voa ? innerHeight * .28 + Math.sin(t * Math.PI * 4) * 26 : chao - Math.abs(Math.sin(t * Math.PI * passos)) * h * .22;
             q.push({ transform: `translate(${x}px, ${y}px) scaleX(${v}) rotate(${voa ? Math.cos(t * Math.PI * 4) * 5 : Math.sin(t * Math.PI * passos) * 3}deg)` }); }
         img.animate(q, { duration: dur, easing: 'linear' }).onfinish = () => img.remove(); };
     const grande = () => !!$('.tl');
     const grupo = n => { const dir = Math.random() > .5; for (let i = 0; i < n; i++) setTimeout(() => cruzar({ src: I('bicho' + (1 + (i % 4))), tam: sorteio(54, 76), dur: sorteio(7000, 9000), paraDireita: dir, grande: grande() }), i * 900); };
-    const passeio = () => cruzar({ src: I('passeio'), tam: Math.min(190, innerWidth * .32), dur: 16000, paraDireita: Math.random() > .5, grande: grande() });
+    const passeio = () => cruzar({ src: I('passeio'), tam: Math.min(190, innerWidth * .32), dur: cfg.passeioRasteja ? 34000 : 16000, paraDireita: Math.random() > .5, grande: grande(), rasteja: !!cfg.passeioRasteja });
     const formaF = 'f-' + cfg.brilho;
     const sobe = n => { const c = pal().c; let h = '<div class="sobe" aria-hidden="true">';
         for (let i = 0; i < n; i++) { const t = 8 + Math.random() * 14; h += `<span class="${formaF}" style="width:${t}px;height:${t}px;left:${Math.random() * 100}%;background:${c[i % c.length]};opacity:.7;animation-duration:${14 + Math.random() * 14}s;animation-delay:${-Math.random() * 26}s"></span>`; }
