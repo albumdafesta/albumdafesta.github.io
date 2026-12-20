@@ -1,7 +1,7 @@
 /* Tema base "safari": ilustrações próprias (temas/safari/img, com variantes de cor em azul/ e alt/), mesma estrutura do Fundo do Mar.
    A estrutura vem de criarTemaIlustrado (index.html). Só carrega quando a festa usa uma paleta deste tema. Sem personagens de terceiros. */
 criarTemaIlustrado('safari', {
-  brilho: 'folha', mascote: 'Leãozinho', icone: 'Sol', bicho1: 'Elefantinho', bicho2: 'Passarinho',
+  movimento: 'terra', brilho: 'folha', mascote: 'Leãozinho', icone: 'Sol', bicho1: 'Elefantinho', bicho2: 'Passarinho',
   falas: ["Rooar! Tira uma foto da festa pra mim?", "Que bom que você veio na nossa aventura!", "Tira uma foto com o bolo!", "Faz uma careta de leão e tira foto!", "Obrigado por vir na minha festa!"],
   momentos: {
     boasvindas: { botao: 'Boas-vindas', frase: 'Oi, gente! Bem-vindos à minha aventura!', audios: [] },

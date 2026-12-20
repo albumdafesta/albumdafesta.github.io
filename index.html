@@ -131,7 +131,13 @@
   .topo .baleia { width:104px; right:-16px; top:calc(env(safe-area-inset-top) + 2px); }
   .topo .peixeA { width:60px; left:10px; top:calc(env(safe-area-inset-top) + 20px); }
   .topo .peixeB { width:38px; right:30px; top:calc(env(safe-area-inset-top) + 200px); }
-  .topo .mascote { width:104px; right:-24px; top:calc(env(safe-area-inset-top) + 4px); }
+  .respira { transform-origin:50% 100%; animation:respira 3.6s ease-in-out infinite; }
+  @keyframes respira { 0%,100% { transform:scale(1,1); } 50% { transform:scale(1.03,.975) rotate(-1deg); } }
+  .saltita { animation:saltita 2.8s ease-in-out infinite; transform-origin:50% 100%; }
+  @keyframes saltita { 0%,55%,100% { translate:0 0; rotate:0deg; } 65% { translate:0 -9px; rotate:-4deg; } 75% { translate:0 0; rotate:0deg; } 83% { translate:0 -5px; rotate:3deg; } 90% { translate:0 0; } }
+  .topo .mascote { width:96px; left:-14px; right:auto; top:calc(env(safe-area-inset-top) + 34px); }
+  .topo .peixeA.ilus { width:54px; left:auto; right:12px; top:calc(env(safe-area-inset-top) + 30px); }
+  .topo .peixeB.ilus { width:46px; right:10px; top:calc(env(safe-area-inset-top) + 128px); }
   .opWrap { display:flex; flex-direction:column; gap:8px; align-items:stretch; }
   .opTema .miniTema { width:100%; aspect-ratio:390/300; border-radius:14px; display:grid; place-items:center; overflow:hidden; }
   .opTema .miniTema img { width:88%; height:auto; }
@@ -825,15 +831,24 @@ function criarTemaIlustrado(id, cfg) {
     const pal = () => PALETAS[FESTA.paleta] && (PALETAS[FESTA.paleta].tema === id || PALETAS[FESTA.paleta].base === id) ? PALETAS[FESTA.paleta] : PALETAS[id];
     const chave = () => PALETAS[FESTA.paleta] && (PALETAS[FESTA.paleta].tema === id || PALETAS[FESTA.paleta].base === id) ? FESTA.paleta : id;
     const I = peca => imgTema(chave(), peca);
-    const bicho = (cls, tipo, peca, rotulo, atraso = 0) => `<button class="bicho ${cls}" data-bicho="${tipo}" aria-label="${rotulo}"><span class="nada" style="display:block;animation-delay:${-atraso}s"><img src="${I(peca)}" alt=""></span></button>`;
-    const mascote = cls => `<button class="bicho ${cls}" data-bicho="balao" aria-label="${cfg.mascote}"><span class="flutua" style="display:block"><img src="${I('principal')}" alt=""></span></button>`;
+    const bicho = (cls, tipo, peca, rotulo, atraso = 0) => `<button class="bicho ${cls}" data-bicho="${tipo}" aria-label="${rotulo}"><span class="saltita" style="display:block;animation-delay:${-atraso}s"><img src="${I(peca)}" alt=""></span></button>`;
+    const mascote = cls => `<button class="bicho ${cls}" data-bicho="balao" aria-label="${cfg.mascote}"><span class="respira" style="display:block"><img src="${I('principal')}" alt=""></span></button>`;
     const titulo = () => `<div class="ola">Bem-vindo ao álbum ${/a$/i.test(N()) ? 'da' : 'do'}</div>
       <h1>${esc(N())}<button class="bicho estrela" data-bicho="estrela" aria-label="${cfg.icone}"><span style="display:block"><img src="${I('icone')}" alt=""></span></button></h1>
       ${ONDA}${FESTA.idade ? `<div class="pincel">${esc(plural(+FESTA.idade, 'ano', 'anos'))}</div>` : ''}`;
     const folha = (peca, estilo, anim = '') => `<img class="alga" src="${I(peca)}" alt="" style="${estilo};${anim}">`;
-    const grupo = n => { if (Fx.calmo) return; const dir = Math.random() > .5, y0 = innerHeight * sorteio(.3, .6);
-        for (let i = 0; i < n; i++) setTimeout(() => Fx.peixe({ y: y0 + sorteio(-60, 60), paraDireita: dir, src: I('bicho' + (1 + (i % 4))), tam: sorteio(52, 80), dur: sorteio(3200, 4400) }), i * 260); };
-    const passeio = y => { if (!Fx.calmo) Fx.peixe({ y, paraDireita: Math.random() > .5, src: I('passeio'), tam: Math.min(190, innerWidth * .32), dur: 16000 }); };
+    // travessia com movimento de terra (pulinhos) ou de ar (ondulação suave), em vez da natação do Fundo do Mar
+    const cruzar = ({ src, tam, dur, paraDireita, grande }) => { if (Fx.calmo) return; const fx = Fx.camada(), W = innerWidth, h = tam * .66;
+        const chao = innerHeight - (grande ? 34 : 96) - h, voa = cfg.movimento === 'voo';
+        const img = document.createElement('img'); img.src = src; img.className = 'peixe-fx'; img.alt = ''; img.style.width = tam + 'px'; fx.appendChild(img);
+        const de = paraDireita ? -tam - 20 : W + 20, ate = paraDireita ? W + 40 : -tam - 40, v = paraDireita ? 1 : -1, passos = Math.max(6, Math.round(dur / 450)), q = [];
+        for (let k = 0; k <= passos * 4; k++) { const t = k / (passos * 4), x = de + (ate - de) * t;
+            const y = voa ? innerHeight * .28 + Math.sin(t * Math.PI * 4) * 26 : chao - Math.abs(Math.sin(t * Math.PI * passos)) * h * .22;
+            q.push({ transform: `translate(${x}px, ${y}px) scaleX(${v}) rotate(${voa ? Math.cos(t * Math.PI * 4) * 5 : Math.sin(t * Math.PI * passos) * 3}deg)` }); }
+        img.animate(q, { duration: dur, easing: 'linear' }).onfinish = () => img.remove(); };
+    const grande = () => !!$('.tl');
+    const grupo = n => { const dir = Math.random() > .5; for (let i = 0; i < n; i++) setTimeout(() => cruzar({ src: I('bicho' + (1 + (i % 4))), tam: sorteio(54, 76), dur: sorteio(7000, 9000), paraDireita: dir, grande: grande() }), i * 900); };
+    const passeio = () => cruzar({ src: I('passeio'), tam: Math.min(190, innerWidth * .32), dur: 16000, paraDireita: Math.random() > .5, grande: grande() });
     const formaF = 'f-' + cfg.brilho;
     const sobe = n => { const c = pal().c; let h = '<div class="sobe" aria-hidden="true">';
         for (let i = 0; i < n; i++) { const t = 8 + Math.random() * 14; h += `<span class="${formaF}" style="width:${t}px;height:${t}px;left:${Math.random() * 100}%;background:${c[i % c.length]};opacity:.7;animation-duration:${14 + Math.random() * 14}s;animation-delay:${-Math.random() * 26}s"></span>`; }
@@ -852,8 +867,6 @@ function criarTemaIlustrado(id, cfg) {
         fundo(grande = false) {
             const p = pal(), alto = v => grande ? (v / 8.4).toFixed(1) + 'vh' : v + 'px', base = grande ? '0' : 'calc(env(safe-area-inset-bottom) + 70px)';
             return `<div class="oceano" aria-hidden="true">
-              ${aquarela(p.agua2, 'left:-90px;top:-70px;width:280px')}${aquarela(p.agua1, 'right:-110px;top:-50px;width:300px', 1)}
-              ${aquarela(p.agua1, 'right:-140px;top:44%;width:260px', 2)}${aquarela(p.agua2, 'left:-130px;top:60%;width:280px', 1)}
               ${sobe(grande ? 16 : 9)}
               ${folha('alto1', `left:-22px;bottom:${base};height:${alto(170)}`, 'animation-duration:5.5s')}
               ${folha('alto2', `left:40px;bottom:${base};height:${alto(120)}`, 'animation-delay:-2s')}
@@ -863,14 +876,13 @@ function criarTemaIlustrado(id, cfg) {
             </div>`;
         },
         cabecalho() {
-            return `<header class="topo">${bicho('peixeA', 'peixe', 'bicho1', cfg.bicho1, 0)}${mascote('mascote')}${bicho('peixeB', 'peixe', 'bicho2', cfg.bicho2, 1)}${titulo()}
+            return `<header class="topo">${bicho('peixeA ilus', 'peixe', 'bicho1', cfg.bicho1, 0)}${mascote('mascote')}${bicho('peixeB ilus', 'peixe', 'bicho2', cfg.bicho2, 1)}${titulo()}
               ${FESTA.personagem ? conversaPersonagem() : FESTA.boasVindas ? `<p class="boasvindas" style="max-width:340px;margin:12px auto 0;color:var(--suave)">${esc(FESTA.boasVindas)}</p>` : ''}</header>`;
         },
         telao() { return `<div class="titulo"><div class="ola">Álbum de fotos ${/a$/i.test(N()) ? 'da' : 'do'}</div><h1>${esc(N())}</h1><div class="pincel">${esc(quandoTxt() || 'Mande sua foto!')}</div></div>${mascote('baleiaTl')}`; },
         cartao() {
             const p = pal();
-            return `${aquarela(p.agua2, 'left:-80px;top:-60px;width:240px')}${aquarela(p.agua1, 'right:-90px;top:-40px;width:250px', 1)}
-              <img class="decor" src="${I('principal')}" alt="" style="right:6px;top:10px;width:96px">
+            return `              <img class="decor" src="${I('principal')}" alt="" style="right:6px;top:10px;width:96px">
               <img class="decor" src="${I('bicho1')}" alt="" style="left:14px;top:14px;width:50px">
               <img class="decor" src="${I('alto1')}" alt="" style="left:-10px;bottom:0;height:150px">
               <img class="decor" src="${I('baixo')}" alt="" style="left:58px;bottom:0;height:64px">
@@ -881,12 +893,12 @@ function criarTemaIlustrado(id, cfg) {
         },
         login() { return `<img src="${I('principal')}" alt="" style="width:150px;display:block;margin:0 auto">`; },
         vazioIcone() { return `<button class="bicho" data-bicho="estrela" aria-label="${cfg.icone}" style="position:relative;display:block;margin:0 auto 8px;width:70px"><span style="display:block"><img src="${I('icone')}" alt=""></span></button>`; },
-        toque(x, y, n) { Fx.confete(x, y, 8); if (n % 4 === 0) Fx.peixe({ y: y - 20, x0: x - 25, paraDireita: x < innerWidth / 2, src: I('bicho' + (1 + (n % 4))), tam: 56, dur: 2400 }); },
+        toque(x, y, n) { Fx.confete(x, y, 8); if (n % 4 === 0) rajada(x, y, 5); },
         festa() { Fx.vibrar([12, 40, 12]); grupo(5); const b = $('.acao .btn'); if (b) { const r = b.getBoundingClientRect(); Fx.confete(r.left + r.width / 2, r.top, 22, 1.4); } Fx.reagir($('[data-bicho=balao]'), 'pulo', 700); },
         novaFoto() { grupo(4); setTimeout(abraco, 400); Fx.confete(innerWidth / 2, innerHeight * .2, 24, 1.5); },
         ambiente(grande) {
-            if (grande) return [setInterval(abraco, 16000), setInterval(() => passeio(innerHeight * sorteio(.55, .8)), 32000), setInterval(() => Math.random() > .4 && grupo(4), 21000), setTimeout(() => passeio(innerHeight * .7), 3000)];
-            return [setInterval(() => !document.hidden && abraco(), 14000), setInterval(() => !document.hidden && passeio(innerHeight * sorteio(.35, .7)), 28000), setTimeout(() => passeio(innerHeight * .55), 4500)];
+            if (grande) return [setInterval(abraco, 16000), setInterval(passeio, 32000), setInterval(() => Math.random() > .4 && grupo(4), 21000), setTimeout(passeio, 3000)];
+            return [setInterval(() => !document.hidden && abraco(), 14000), setInterval(() => !document.hidden && passeio(), 28000), setTimeout(passeio, 4500)];
         },
         falas: cfg.falas,
         momentos: cfg.momentos
