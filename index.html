@@ -138,6 +138,12 @@
   .topo .mascote { width:96px; left:-14px; right:auto; top:calc(env(safe-area-inset-top) + 34px); }
   .topo .peixeA.ilus { width:54px; left:auto; right:12px; top:calc(env(safe-area-inset-top) + 30px); }
   .topo .peixeB.ilus { width:46px; right:10px; top:calc(env(safe-area-inset-top) + 128px); }
+  /* temas ilustrados: ícone grande no topo, centralizado; mascote à esquerda e bichinhos à direita bem separados */
+  .topo.ilustrado { padding-top:calc(env(safe-area-inset-top) + 108px); }
+  .topo.ilustrado .estrela { width:72px; left:50%; right:auto; margin-left:-36px; top:-128px; }
+  .topo.ilustrado .mascote { top:calc(env(safe-area-inset-top) + 112px); }
+  .topo.ilustrado .peixeA.ilus { top:calc(env(safe-area-inset-top) + 114px); }
+  .topo.ilustrado .peixeB.ilus { top:calc(env(safe-area-inset-top) + 246px); }
   .opWrap { display:flex; flex-direction:column; gap:8px; align-items:stretch; }
   .opTema .miniTema { width:100%; aspect-ratio:390/300; border-radius:14px; display:grid; place-items:center; overflow:hidden; }
   .opTema .miniTema img { width:88%; height:auto; }
@@ -900,7 +906,7 @@ function criarTemaIlustrado(id, cfg) {
             </div>`;
         },
         cabecalho() {
-            return `<header class="topo">${bicho('peixeA ilus', 'peixe', 'bicho1', cfg.bicho1, 0)}${mascote('mascote')}${bicho('peixeB ilus', 'peixe', 'bicho2', cfg.bicho2, 1)}${titulo()}
+            return `<header class="topo ilustrado">${bicho('peixeA ilus', 'peixe', 'bicho1', cfg.bicho1, 0)}${mascote('mascote')}${bicho('peixeB ilus', 'peixe', 'bicho2', cfg.bicho2, 1)}${titulo()}
               ${FESTA.personagem ? conversaPersonagem() : FESTA.boasVindas ? `<p class="boasvindas" style="max-width:340px;margin:12px auto 0;color:var(--suave)">${esc(FESTA.boasVindas)}</p>` : ''}</header>`;
         },
         telao() { return `<div class="titulo"><div class="ola">Álbum de fotos ${/a$/i.test(N()) ? 'da' : 'do'}</div><h1>${esc(N())}</h1><div class="pincel">${esc(quandoTxt() || 'Mande sua foto!')}</div></div>${mascote('baleiaTl')}`; },
